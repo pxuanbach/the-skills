@@ -11,6 +11,9 @@ All notable changes to this skill are documented here. The format follows [Keep 
 - `security-reviewer`: `scan-plan.json` and `findings.json` move from the wiki feature folder to `.security-review/`; the validator still reads `findings.json` beside the report to enforce triage.
 - Removed the SDLC workflow-position flowchart from both skills. README and CLAUDE.md now list them as standalone skills; the RAD pipeline is four skills (`requirement-analyzer`, `user-designer`, `constructor`, `wiki-manager`).
 
+### Fixed
+- **`install.sh`**: installing a skill with sub-directories (`references/`, `scripts/`, `examples/`) failed with "File exists" on macOS/Linux, and left a plain text file named `references`. The GitHub tree listing includes directory entries as well as files, and the script downloaded those directory entries as files. It now keeps file entries only, and uses `curl -f` so an HTTP error is never saved as a file. The tree is fetched once per run instead of once per skill, and a visible warning replaces the silent "SKILL.md only" fallback when the listing is unavailable (e.g. API rate limit). `install.ps1` already filtered file entries and is unchanged.
+
 ## [1.13.0] — 2026-12-02
 
 ### Changed

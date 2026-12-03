@@ -85,33 +85,56 @@ fetch_skills() {
   fi
 }
 
+# Repo file tree, fetched once and cached (unauthenticated GitHub API is limited to 60 req/hour)
+TREE_BLOBS=""
+load_tree() {
+  [ -n "$TREE_BLOBS" ] && return 0
+  local tree_json
+  tree_json=$(curl -sSL "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/git/trees/$BRANCH?recursive=1" 2>/dev/null || true)
+  # The tree lists directories ("type": "tree") and files ("type": "blob"); keep files only.
+  # Directory entries would otherwise be downloaded as files (e.g. a file named "references"),
+  # which then collides with mkdir for the real directory.
+  TREE_BLOBS=$(echo "$tree_json" \
+    | grep -E '^[[:space:]]*"(path|type)":' \
+    | sed -E 's/.*": "([^"]*)".*/\1/' \
+    | paste - - \
+    | awk -F'\t' '$2 == "blob" { print $1 }' || true)
+}
+
 download_skill() {
   local skill="$1"
   local dest_dir="$2"
   local target_path="$dest_dir/$skill"
-  if [ -d "$target_path" ]; then
-    rm -rf "$target_path"
-  fi
+  # Overwrite: remove any previous install (file or directory) before copying
+  rm -rf "$target_path"
   mkdir -p "$target_path"
   echo -e "  -> Installing '${CYAN}$skill${NC}'..."
 
-  # Fetch tree for all files in skill
-  local tree_json
-  tree_json=$(curl -s "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/git/trees/$BRANCH?recursive=1" 2>/dev/null || true)
+  load_tree
   local files
-  files=$(echo "$tree_json" | grep -o "\"skills/$skill/[^\"]*\"" | tr -d '"' || true)
+  files=$(echo "$TREE_BLOBS" | grep "^skills/$skill/" || true)
 
   if [ -z "$files" ]; then
+    echo -e "    ${YELLOW}[WARN] Could not list files for '$skill' (GitHub API rate limit or offline?). Installing SKILL.md only.${NC}"
     files="skills/$skill/SKILL.md"
   fi
 
+  local failed=0
   for file in $files; do
     local subpath="${file#skills/$skill/}"
     local dest_file="$target_path/$subpath"
     mkdir -p "$(dirname "$dest_file")"
-    curl -sSL "https://raw.githubusercontent.com/$REPO_OWNER/$REPO_NAME/$BRANCH/$file" -o "$dest_file"
+    # -f: fail on HTTP errors instead of saving the error page as the file
+    if ! curl -fsSL "https://raw.githubusercontent.com/$REPO_OWNER/$REPO_NAME/$BRANCH/$file" -o "$dest_file"; then
+      echo -e "    ${YELLOW}[WARN] Failed to download $file${NC}"
+      failed=1
+    fi
   done
-  echo -e "    ${GREEN}[OK] Installed $skill${NC}"
+  if [ "$failed" -eq 1 ]; then
+    echo -e "    ${YELLOW}[PARTIAL] Installed $skill with errors${NC}"
+  else
+    echo -e "    ${GREEN}[OK] Installed $skill${NC}"
+  fi
 }
 
 echo -e "${CYAN}==========================================================${NC}"
