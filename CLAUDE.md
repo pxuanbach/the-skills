@@ -47,12 +47,12 @@ No linter, formatter, or test runner is configured. The closest thing to a "revi
 
 The catalog has two layers. Treat changes to each differently.
 
-**1. Standalone skills** — `init-agents`, `screenshot`, `antigravity-cli`, `research-workflow`, `read-paper`, `review-skill`. Each works in isolation; cross-references between them are advisory, not structural.
+**1. Standalone skills** — `init-agents`, `screenshot`, `antigravity-cli`, `research-workflow`, `read-paper`, `review-skill`, `quality-reviewer`, `security-reviewer`. Each works in isolation; cross-references between them are advisory, not structural.
 
-**2. SDLC RAD pipeline** — six skills designed to be used as a sequence, all coordinated through a shared "LLM Wiki" artifact directory:
+**2. SDLC RAD pipeline** — four skills designed to be used as a sequence, all coordinated through a shared "LLM Wiki" artifact directory:
 
 ```
-requirement-analyzer  →  user-designer  →  constructor  →  {quality-reviewer, security-reviewer}
+requirement-analyzer  →  user-designer  →  constructor
                               ↑
                         wiki-manager  (cross-cutting: shared doc hub used by every step)
 ```
@@ -60,10 +60,10 @@ requirement-analyzer  →  user-designer  →  constructor  →  {quality-review
 - `requirement-analyzer` formalizes requirements and user stories into the wiki.
 - `user-designer` transforms approved requirements into design + `plan.md`.
 - `constructor` executes the plan and produces testing evidence.
-- `quality-reviewer` and `security-reviewer` run in parallel against the constructor's output.
+- `quality-reviewer` and `security-reviewer` are standalone (no wiki reads/writes); they can review `constructor` output or any codebase.
 - `wiki-manager` is the query/organize layer every step reads from and writes to.
 
-When editing an SDLC skill, keep the pipeline contract intact: each step's frontmatter `description` must continue to advertise the right phase, and the position-flowchart node must match the skill's actual role. Adding a new SDLC skill requires updating that flowchart in all six files plus the `README.md` SDLC table.
+When editing an SDLC skill, keep the pipeline contract intact: each step's frontmatter `description` must continue to advertise the right phase, and the position-flowchart node must match the skill's actual role. Adding a new SDLC skill requires updating that flowchart in all four files plus the `README.md` SDLC table.
 
 ## Working on a skill
 

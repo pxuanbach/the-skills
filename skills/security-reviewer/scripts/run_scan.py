@@ -9,7 +9,7 @@ For each detected project it runs the selected scanners:
 Every finding starts with verdict "untriaged"; the reviewer triages it in security-review.md.
 
 Usage:
-    python run_scan.py wiki/<NNN>-<feature>/scan-plan.json [--out findings.json] [--no-deps]
+    python run_scan.py .security-review/scan-plan.json [--out findings.json] [--no-deps]
     python run_scan.py <project-dir> [--diff <base-ref>] [--out findings.json] [--no-deps]
 """
 

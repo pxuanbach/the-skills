@@ -2,6 +2,26 @@
 
 All notable changes to this skill are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.14.0] — 2026-12-03
+
+### Changed
+- **BREAKING — `quality-reviewer` `1.1.0 → 2.0.0` and `security-reviewer` `1.2.0 → 2.0.0`: both skills are now standalone.** They no longer read `wiki/<NNN>-<feature>/plan.md` or `evidence.md`, no longer read `max_review_iterations` from `wiki/registry.yaml`, no longer call `wiki_tool.py sync`/`log`/`status`, and no longer run a Constructor feedback loop. Both review code only: scope comes from a named target (files, directory, branch, PR), else uncommitted changes, else the branch diff against the merge-base, else the skill asks.
+- Reports are shown in the conversation and saved only on request (`.quality-review/quality-review.md`, `.security-review/security-review.md`). Report frontmatter is now `title`, `scope`, `status` (dropped `id`, `derived_from`, `iteration`); validators updated to match and now ignore inline `# ...` YAML comments in frontmatter values.
+- `quality-reviewer`: findings are classified Required / Suggested; criteria that do not apply are `N/A`; tests are cited only if actually run.
+- `security-reviewer`: `scan-plan.json` and `findings.json` move from the wiki feature folder to `.security-review/`; the validator still reads `findings.json` beside the report to enforce triage.
+- Removed the SDLC workflow-position flowchart from both skills. README and CLAUDE.md now list them as standalone skills; the RAD pipeline is four skills (`requirement-analyzer`, `user-designer`, `constructor`, `wiki-manager`).
+
+## [1.13.0] — 2026-12-02
+
+### Changed
+- **`clarify-and-prompt` `1.2.0 → 1.3.0`**: generated prompts no longer contain an Execution Plan or "Suggested Implementation Steps". The skill's job is to clarify the problem and restate it as a detailed prompt, not to plan the solution. Prompts now use four XML-tagged sections: `<context>` (prose SCQA brief), `<task>` (objective + requirements), `<constraints>` (quantified limits, Non-Goals, failure modes), and a task-dependent fourth section: `<output_format>` when the task returns a report/document with a defined template, or `<acceptance_criteria>` when the task completes a concrete action (never both). Updated `SKILL.md`, all four blueprints in `references/prompt-templates.md`, `examples/sample-session.md`, and `assets/trigger-evals.json`.
+
+## [1.12.0] — 2026-11-19
+
+### Changed
+- **`clarify-and-prompt` `1.1.0 → 1.2.0`**: the skill now centres on the real problem instead of the requested solution. Phase 1 names the domain and underlying need, and the workflow asks the user first whether the workspace should be scanned — no project files are read without consent, because the problem may live outside the repo. Interrogation starts with real-problem questions before solution details.
+- **Context & Problem Framing is now prose.** Generated prompts describe background, current state, the real problem, and what is at stake in short paragraphs; file trees, entry-point inventories, and code dumps are explicitly discouraged. Concrete paths and identifiers belong in Requirements. Updated `references/prompt-templates.md`, `examples/sample-session.md`, `assets/trigger-evals.json`, and the README description to match.
+
 ## [1.11.0] — 2026-11-15
 
 ### Changed

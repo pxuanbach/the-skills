@@ -461,7 +461,7 @@ def main():
     scope = ap.add_mutually_exclusive_group()
     scope.add_argument("--diff", metavar="BASE_REF", help="Limit scope to files changed since BASE_REF (plus untracked)")
     scope.add_argument("--files", nargs="+", help="Limit scope to these paths (relative to target)")
-    ap.add_argument("--out", help="Write the plan JSON here (e.g. wiki/<NNN>-<feature>/scan-plan.json)")
+    ap.add_argument("--out", help="Write the plan JSON here (e.g. .security-review/scan-plan.json)")
     ap.add_argument("--profiles-dir", help="Extra directory of profile JSON files")
     ap.add_argument("--quiet", action="store_true", help="Do not print the human summary")
     args = ap.parse_args()

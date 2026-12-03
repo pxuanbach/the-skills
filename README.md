@@ -18,10 +18,12 @@ A small repo of AI agent skills — modular, each skill is self-contained with i
 | [research-workflow](skills/research-workflow/) | Structured 4-phase research workflow (problem framing → info gathering → analysis → report drafting) with parallel data collection, citation-grounded outputs, and reusable reference data for software comparisons, paper deep-dives, and PDF batch extraction. |
 | [screenshot](skills/screenshot/)               | Capture screenshots of web pages with stealth mode to bypass anti-bot detection. Saves images to `.temp/` in the current workspace. Supports Cloudflare-protected sites.                                                                                         |
 | [review-skill](skills/review-skill/)           | Review and validate Agent Skills for structural consistency, metadata accuracy, instruction clarity, and adherence to repo conventions.                                                                                                                |
-| [clarify-and-prompt](skills/clarify-and-prompt/) | Clarify ambiguous problems using structured thinking frameworks (First Principles, 5 Whys, JTBD, SCQA/MECE, Pre-mortem, Socratic) via bounded questions (3–5/round), synthesize decisions, and generate a complete, self-contained task prompt (Objective-first, no role) to give to an AI agent. |
+| [clarify-and-prompt](skills/clarify-and-prompt/) | Clarify the real problem behind a request: identify its domain and underlying need, ask whether the workspace should be scanned, use structured frameworks (First Principles, 5 Whys, JTBD, SCQA/MECE, Pre-mortem, Socratic) via bounded questions (3–5/round), then generate a self-contained task prompt (`<context>` / `<task>` / `<constraints>` / `<output_format>` or `<acceptance_criteria>`, no role, no execution plan). |
+| [quality-reviewer](skills/quality-reviewer/) | Standalone code-quality review of a diff, branch, or files against a 12-point checklist; returns APPROVED / CHANGES_REQUESTED with `file:line` findings. No wiki required. |
+| [security-reviewer](skills/security-reviewer/) | Standalone security review: built-in Python scanners (FastAPI, Next.js, secrets), triage, 10-category audit, independent verification; returns PASS / FAIL. No wiki required. |
 
 
-### New SDLC Workflow - RAD (6 skills)
+### New SDLC Workflow - RAD (4 skills)
 
 A modular software development lifecycle workflow — each skill is self-contained and can be used independently or as a pipeline.
 
@@ -32,8 +34,6 @@ A modular software development lifecycle workflow — each skill is self-contain
 | [user-designer](skills/user-designer/)               | Transforms approved requirements into technical design, UI/UX mockups and implementation plans (`plan.md`).                                                      |
 | [wiki-manager](skills/wiki-manager/)                 | Central documentation hub — manages, organizes, and queries all SDLC artifacts (requirements, designs, mockups, plans, evidence). Used by all other SDLC skills. |
 | [constructor](skills/constructor/)                   | Executes implementation plans step-by-step — writes code, runs tests, and produces testing evidence in the LLM Wiki.                                             |
-| [quality-reviewer](skills/quality-reviewer/)         | Reviews source code, implementation plans, and test evidence for quality, design integrity, and test coverage.                                                   |
-| [security-reviewer](skills/security-reviewer/)       | Runs built-in Python scanners (FastAPI, Next.js, secrets), triages findings, audits 10 categories, issues pass/fail.                                                           |
 
 
 ---
@@ -59,7 +59,7 @@ When adding a new skill:
 3. Add a row to the table above (or to the SDLC Workflow table if part of that group).
 4. Bump `CHANGELOG.md` under a new version section.
 
-> **SDLC Workflow skills** are designed to work together as a pipeline: `requirement-analyzer` → `user-designer` → `constructor` → `quality-reviewer` / `security-reviewer`, all coordinated through `wiki-manager`. When adding a skill to this group, ensure frontmatter `name` and `description` are precise — agents use these fields to select the right skill automatically.
+> **SDLC Workflow skills** are designed to work together as a pipeline: `requirement-analyzer` → `user-designer` → `constructor`, all coordinated through `wiki-manager`. `quality-reviewer` and `security-reviewer` are standalone: they review code directly and can be run after `constructor` or on any codebase, without the wiki. When adding a skill to this group, ensure frontmatter `name` and `description` are precise — agents use these fields to select the right skill automatically.
 
 ---
 

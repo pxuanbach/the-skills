@@ -1,6 +1,13 @@
 # Prompt Blueprints
 
-Use these templates during **Phase 4 (Prompt Generation)**. Each blueprint embeds the outputs of our clarification frameworks (**SCQA** context, **JTBD** objective, **MECE + Socratic** quantified requirements, and **Pre-mortem** guardrails). Adapt section headings to the user's preferred language while keeping the structure strict, concrete, and self-contained. Each blueprint is a fresh task brief addressed directly to the agent: open with the Objective, define no role or persona, and never refer to a prior session or conversation.
+Use these templates during **Phase 4 (Prompt Generation)**. Every blueprint has the same four XML-tagged sections, in this order: `<context>`, `<task>`, `<constraints>`, and a fourth that depends on the task: `<output_format>` when the agent must return a report or document with a defined shape (Templates 2–4), or `<acceptance_criteria>` when the agent must complete a concrete action (Template 1). Never include both. They embed the outputs of our clarification frameworks (**SCQA** context, **JTBD** objective, **MECE + Socratic** quantified requirements, and **Pre-mortem** guardrails). Adapt wording to the user's language while keeping the structure strict, concrete, and self-contained.
+
+Rules that apply to every blueprint:
+
+- **A fresh task brief, addressed to the agent.** Define no role or persona and never refer to a prior session or conversation.
+- **No execution plan.** The prompt states the problem, the outcome, the limits, and the deliverable. It never lists implementation steps or a "suggested approach"; the agent decides how.
+- **`<context>` is prose.** Short, readable paragraphs (background, current state, real problem, why now), not a bullet list of files, entry points, or code. Concrete paths and identifiers belong in `<task>`. When the target is a repository, point the agent at it in one sentence and let it explore.
+- **Section mapping.** `<task>` = Objective + functional requirements. `<constraints>` = quantified limits + Non-Goals + failure modes. `<output_format>` = template of the report to return; `<acceptance_criteria>` = checkable conditions proving the action is done.
 
 ---
 
@@ -9,37 +16,39 @@ Use these templates during **Phase 4 (Prompt Generation)**. Each blueprint embed
 Use for feature implementation, refactoring, or bug fixes to a coding agent.
 
 ````markdown
-# Objective (JTBD)
+<context>
+**Background.** `<2–4 sentences: what the project is, who uses it, and how this area works at a high level.>`
+
+**Current state.** `<One short paragraph on what exists today and where it stops, in plain language.>`
+
+**The real problem.** `<One short paragraph naming the underlying need, friction, or failure — not the requested feature.>`
+
+**Why now / what is at stake.** `<Consequence of leaving it, plus environment and stack constraints the solution must respect.>`
+
+The repository is `<project/repo name>`. Explore it directly to find the relevant modules and follow existing conventions.
+</context>
+
+<task>
 In `<project/repo name>`, when `<trigger/situation>`, the system must `<capability/action>` so that `<expected outcome/value>`.
 
-# Context & Problem Framing (SCQA)
-- **Situation (Current State):** `<How the codebase/module currently works>`
-- **Complication (Why Change Now):** `<What is broken, missing, or bottlenecked>`
-- **Tech Stack & Environment:** `<Language, runtime version, framework, key libraries, test runner>`
-- **Relevant Files & Entry Points:**
-  - `<path/to/file1>` — `<role of this file and what needs to change>`
-  - `<path/to/file2>` — `<existing pattern or interface to follow>`
-
-# Requirements & Quantified Constraints (MECE + Socratic)
-## Functional Requirements
+Requirements:
 1. **Input / Trigger:** `<Exact input schema, payload, or CLI arguments>`
-2. **Core Logic & State:** `<Step-by-step behavior and state/DB updates>`
+2. **Core Logic & State:** `<Required behavior and state/DB updates>`
 3. **Edge Cases & Error Handling:** `<Quantified behavior on timeout, invalid input, or empty state>`
-4. **Performance / SLA Targets:** `<Quantified metrics, e.g., p95 < 200ms, batch size <= 500>`
+</task>
 
-## Pre-mortem Guardrails & Non-Goals (Inversion)
-- **Strict Non-Goals (Do NOT do):** `<e.g., Do not refactor unrelated modules; do not alter existing public API signatures>`
-- **Failure Modes to Prevent:** `<e.g., Prevent N+1 queries; prevent partial writes without transaction rollback; do not add external packages>`
+<constraints>
+- **Performance / SLA:** `<Quantified metrics, e.g., p95 < 200ms, batch size <= 500>`
+- **Stack & conventions:** `<Language/framework versions, existing patterns to follow, dependency policy>`
+- **Non-Goals (do NOT do):** `<e.g., Do not refactor unrelated modules; do not alter existing public API signatures>`
+- **Failure modes to prevent:** `<e.g., N+1 queries; partial writes without transaction rollback; new external packages>`
+</constraints>
 
-# Suggested Implementation Steps
-1. `<Step 1: e.g., Update data model / types in path/to/file>`
-2. `<Step 2: e.g., Implement core logic and error handling>`
-3. `<Step 3: e.g., Wire up endpoint/UI and add unit tests>`
-
-# Acceptance Criteria & Verification
-- [ ] `<Criterion 1: testable happy-path condition>`
-- [ ] `<Criterion 2: testable edge-case/failure-mode condition>`
-- [ ] Run `<test/lint command>` and confirm all checks pass with zero errors.
+<acceptance_criteria>
+- [ ] `<Testable happy-path condition>`
+- [ ] `<Testable edge-case/failure-mode condition>`
+- [ ] `<test/lint command>` passes with zero errors.
+</acceptance_criteria>
 ````
 
 ---
@@ -49,32 +58,40 @@ In `<project/repo name>`, when `<trigger/situation>`, the system must `<capabili
 Use for system design, technical RFCs, database schema design, or API specification tasks.
 
 ````markdown
-# Objective
+<context>
+**Background.** `<2–4 sentences: the product, its users, and the shape of the current system.>`
+
+**Current architecture.** `<One short paragraph on the existing services, data stores, and deployment setup, in plain language.>`
+
+**The real problem.** `<One short paragraph naming the bottleneck or structural limit, not the proposed design.>`
+
+**Why now / what is at stake.** `<What changes if the system is not redesigned.>`
+</context>
+
+<task>
 Design `<system/feature name>` and produce a concrete technical specification ready for engineering implementation.
 
-# Context & Problem Framing (SCQA)
-- **Situation (Current Architecture):** `<Existing services, databases, infrastructure>`
-- **Complication (Bottleneck / Driver):** `<Why the current architecture cannot support the new requirement>`
-- **Quantified Scale & Workload (Socratic SLA):** `<Traffic volume, RPS, data growth, latency targets, team size>`
+The design must provide (MECE):
+1. `<Data & storage capability>`
+2. `<Processing & integration capability>`
+3. `<Security & observability capability>`
+</task>
 
-# Design Requirements & Trade-off Priorities (First Principles)
-- **Primary Trade-off Priority:** `<e.g., Operational simplicity > low latency > strict consistency>`
-- **Must-Have Capabilities (MECE):**
-  1. `<Data & Storage capability>`
-  2. `<Processing & Integration capability>`
-  3. `<Security & Observability capability>`
+<constraints>
+- **Primary trade-off priority:** `<e.g., Operational simplicity > low latency > strict consistency>`
+- **Hard constraints:** `<e.g., Must run on existing PostgreSQL + Redis stack; no new cloud vendors>`
+- **Out of scope:** `<What the design must not cover>`
+- **Worst-case failure modes to design against:** `<e.g., Duplicate event processing, split-brain state, cascading downstream failure>`
+</constraints>
 
-## Pre-mortem Guardrails & Non-Goals (Inversion)
-- **Worst-Case Failure Modes to Design Against:** `<e.g., Duplicate event processing, split-brain state, cascading downstream failure>`
-- **Hard Constraints & Out of Scope:** `<e.g., Must run on existing PostgreSQL + Redis stack; no new cloud vendors>`
-
-# Required Deliverable Structure
-Produce the specification in Markdown with the following sections:
+<output_format>
+A Markdown specification with these sections:
 1. **Architecture Overview:** High-level component diagram (Mermaid) and end-to-end data flow narrative.
 2. **Data Model / Schema:** Concrete table definitions, indexes, partitioning, and state transitions.
 3. **API / Interface Contracts:** Endpoints, request/response payloads, idempotency keys, and error codes.
-4. **Failure Modes & Mitigations (Pre-mortem Analysis):** Concrete mechanisms for retries, dead-letter queues, rate limits, and partial outages.
+4. **Failure Modes & Mitigations:** Concrete mechanisms for retries, dead-letter queues, rate limits, and partial outages.
 5. **Trade-offs & Alternatives Considered:** Why this design was chosen over at least 2 alternatives.
+</output_format>
 ````
 
 ---
@@ -84,31 +101,39 @@ Produce the specification in Markdown with the following sections:
 Use for deep research, library/tool evaluation, literature synthesis, or market analysis.
 
 ````markdown
-# Objective (First Principles)
+<context>
+**Background.** `<2–4 sentences: the project, its stage, and the decision this research feeds.>`
+
+**Current state.** `<One short paragraph on what is already known, tried, or assumed.>`
+
+**The real problem.** `<One short paragraph naming the uncertainty or trade-off, not the list of candidates.>`
+
+**Why now / what is at stake.** `<What decision is blocked, by when, and what a wrong choice costs.>`
+</context>
+
+<task>
 Investigate `<topic/question>` and deliver an evidence-backed analysis so we can make `<exact decision to make>`.
 
-# Context & Problem Framing (SCQA)
-- **Situation & Use Case:** `<Context of the project and what we are building>`
-- **Complication (Why This Is Hard):** `<Key trade-off or uncertainty forcing this research>`
-- **Candidates / Scope (MECE):**
-  - **Must Evaluate:** `<List specific tools, papers, or approaches>`
-  - **Explicitly Excluded:** `<What to skip>`
+- **Must evaluate:** `<specific tools, papers, or approaches>`
+- **Explicitly excluded:** `<what to skip and why>`
 
-# Quantified Evaluation Rubric (Socratic Criteria)
-Evaluate each candidate against these weighted criteria:
+Score each candidate against these weighted criteria:
 1. `<Criterion 1 (Weight %): e.g., Production readiness, license, maintenance velocity>`
 2. `<Criterion 2 (Weight %): e.g., Benchmark accuracy / latency under condition X>`
 3. `<Criterion 3 (Weight %): e.g., Integration effort with our stack>`
+</task>
 
-# Pre-mortem Guardrails & Evidence Rules
-- **Evidence Standard:** Cite primary sources (official documentation, reproducible benchmarks, source code, or peer-reviewed papers from `<e.g., 2025–2026>`) with direct links. Flag unverified claims explicitly.
-- **What Makes This Report Fail (Do NOT do):** `<e.g., Do not copy marketing fluff; do not give a "it depends" conclusion without a clear winner for our constraints>`
+<constraints>
+- **Evidence standard:** Cite primary sources (official documentation, reproducible benchmarks, source code, or peer-reviewed papers from `<e.g., 2025–2026>`) with direct links. Flag unverified claims explicitly.
+- **What makes this report fail (do NOT do):** `<e.g., Do not copy marketing fluff; do not give an "it depends" conclusion without a clear winner for our constraints>`
+</constraints>
 
-# Expected Output Format
+<output_format>
 1. **Executive Verdict:** Direct, opinionated recommendation for our use case in 3–5 sentences.
-2. **Comparison Matrix:** Markdown table scoring all candidates across the quantified evaluation criteria.
+2. **Comparison Matrix:** Markdown table scoring all candidates across the weighted criteria.
 3. **Deep-Dive Analysis:** Concrete strengths, hidden gotchas, and failure modes per candidate.
-4. **Recommended Next Steps:** Actionable proof-of-concept (PoC) plan or migration checklist.
+4. **Open Risks:** What remains unverified and what would change the verdict.
+</output_format>
 ````
 
 ---
@@ -118,25 +143,35 @@ Evaluate each candidate against these weighted criteria:
 Use for technical writing, documentation, product specs, or external communication.
 
 ````markdown
-# Objective (JTBD)
+<context>
+**Background.** `<2–4 sentences: the product, the target audience, and the situation this document addresses.>`
+
+**Current state.** `<One short paragraph on what exists already and what is missing or misunderstood.>`
+
+**The real problem.** `<One short paragraph naming the need, friction, or misconception the document must resolve.>`
+
+**Why now / what is at stake.** `<What the reader loses by not acting.>`
+</context>
+
+<task>
 Write `<document type>` about `<topic>` so that `<target reader>` can `<exact action or takeaway after reading>`.
 
-# Context & Narrative Hook (SCQA)
-- **Target Audience:** `<Who they are, their baseline knowledge, and what they care about>`
-- **Situation & Complication (The Hook):** `<The tension, pain point, or shift that makes this document matter right now>`
-- **Core Thesis / Answer:** `<The central argument or takeaway in 1–2 sentences>`
+**Core thesis:** `<The central argument or takeaway in 1–2 sentences.>`
 
-# Key Points & Structure (MECE)
-1. `<Section 1: Key argument/fact + concrete example to include>`
-2. `<Section 2: Key argument/fact + concrete example to include>`
-3. `<Section 3: Actionable implementation / next steps>`
+It must cover (MECE):
+1. `<Key argument/fact + concrete example to include>`
+2. `<Key argument/fact + concrete example to include>`
+3. `<Actionable next steps for the reader>`
+</task>
 
-# Quantified Style & Pre-mortem Guardrails
-- **Voice, Tone & Length (Socratic):** Write in `<target language>`, `<word count range>`, using `<e.g., direct, authoritative, practical prose>`.
-- **Pre-mortem Anti-Patterns (Must Avoid):** `<e.g., Zero AI throat-clearing intros ("In today's fast-paced world..."); no unsubstantiated claims without code/data examples; no passive voice>`
+<constraints>
+- **Language & length:** Write in `<target language>`, `<word count range>`.
+- **Voice & tone:** `<e.g., direct, authoritative, practical prose>`
+- **Must avoid:** `<e.g., AI throat-clearing intros ("In today's fast-paced world..."); unsubstantiated claims without code/data examples; passive voice>`
+- **Must hold:** It opens immediately with the core value proposition, and every claim or instruction is backed by a concrete example, table, or snippet.
+</constraints>
 
-# Quality Checklist
-- [ ] Opens immediately with the SCQA hook or core value proposition.
-- [ ] Every claim or instruction is backed by a concrete example, table, or snippet.
-- [ ] Strictly respects the word count and anti-pattern guardrails.
+<output_format>
+Return the finished document only, in `<Markdown / plain text / other>`, with `<title / headings / TL;DR as needed>`.
+</output_format>
 ````

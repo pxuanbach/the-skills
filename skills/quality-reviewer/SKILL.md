@@ -1,63 +1,56 @@
 ---
 name: quality-reviewer
-version: 1.1.0
+version: 2.0.0
 license: MIT
 description: |
-  Invoked via `/quality-reviewer`. Audits implementation code against a 12-point quality checklist: design integrity, complexity, error handling, naming, comments, style, test coverage, and documentation. Issues a quality approval (APPROVED/CHANGES_REQUESTED) in wiki/<feature>/quality-review.md. Does not review security vulnerabilities, conduct penetration testing, or write code — only evaluates the quality of what Constructor built.
+  Invoked via `/quality-reviewer`. Standalone code-quality review of a diff, branch, PR, or set of files against a 12-point checklist: design integrity, error handling, edge cases, complexity, naming, comments, style, test coverage, and documentation. Returns APPROVED or CHANGES_REQUESTED with file:line findings and concrete fixes. Needs no wiki, plan, or other skill. Does not review security vulnerabilities, write code, or fix issues — only evaluates the quality of the code it is pointed at.
 ---
 
 # Quality Reviewer Skill
 
-Audit source code and test logs in `evidence.md` against the 12-point quality checklist. Loop with Constructor until all criteria pass.
-
-## SDLC Workflow Position
-
-```
-[0. wiki-manager] (Init & Central Knowledge Hub)
-       │
-       ▼
-[1. requirement-analyzer]
-       │
-       ▼
-[2. user-designer]
-       │
-       ▼
-[3. constructor]
-       │
-       ├──► [4a. quality-reviewer]  <=== (YOU ARE HERE) ──(loop)──┐
-       │                                                         ▼
-       └──► [4b. security-reviewer] ──────────────────────(loop)──┴─► [User Confirmation]
-```
+Review source code against the 12-point quality checklist and report a verdict with actionable findings. The input is code, nothing else: no wiki, no plan file, no prior pipeline step.
 
 ## Workflow
 
 ```
-[Constructor Outputs: Source Code & evidence.md]
-                          ↓
-1. Discovery (Find changed files in evidence.md)
-                          ↓
-2. 12-Point Inspection (references/quality_checklist.md)
-                          ↓
-3. Report Decision (wiki/<feature>/quality-review.md)
-                          ↓
-4. Constructor Feedback Loop (Up to max iterations)
-                          ↓
-5. Validate Report (validate_quality_review.py)
-                          ↓
-6. Next Step
+1. Resolve Scope (what code is under review)
+          ↓
+2. Gather Context (conventions, tests, intent)
+          ↓
+3. 12-Point Inspection (references/quality_checklist.md)
+          ↓
+4. Report Verdict (APPROVED / CHANGES_REQUESTED)
+          ↓
+5. Save & Validate (only when the user wants a file)
 ```
 
 ---
 
-### Step 1: Discovery
-1. Read `wiki/<NNN>-<feature>/plan.md` and `wiki/<NNN>-<feature>/evidence.md`.
-2. List all modified or created source files.
-3. Inspect full files, not just git diffs.
+### Step 1: Resolve Scope
+Pick the first rule that applies:
+
+1. **User named a target**: files, a directory, a PR number, a branch, or a commit range. Use exactly that.
+2. **Uncommitted changes exist**: review staged + unstaged changes plus untracked source files.
+3. **Clean tree on a feature branch**: review `git diff $(git merge-base HEAD <default-branch>)..HEAD`.
+4. **Nothing to diff** (default branch, clean tree, no target): ask the user what to review. Do not review the whole repository by default.
+
+Then:
+- List every file in scope. Skip generated code, lockfiles, vendored code, and data files, and say which you skipped.
+- Read each file in full, not only the diff hunks. A change is judged in the context of its file and callers.
 
 ---
 
-### Step 2: 12-Point Quality Inspection
-Evaluate changes against `references/quality_checklist.md`:
+### Step 2: Gather Context
+Collect only what the review needs, from the codebase itself:
+
+- **Conventions**: `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING`, README, linter/formatter config, and neighboring files. These define "style" and "consistency" for this project.
+- **Intent**: the user's description, PR description, or commit messages. If none exists, infer intent from the code and state the assumption in the report. Do not block on it.
+- **Tests**: find tests that cover the changed code. If the project documents a test command and it is quick, run it and cite the result; otherwise record "tests not run" in the report. Never claim tests pass without having seen the output.
+
+---
+
+### Step 3: 12-Point Quality Inspection
+Evaluate the code in scope against `references/quality_checklist.md`:
 
 1. **Design & Integration Points**: Clean interfaces, schema validation, and multi-step API chains.
 2. **Functionality & Routing Logic**: Route transitions, redirect codes, and route guards.
@@ -72,43 +65,29 @@ Evaluate changes against `references/quality_checklist.md`:
 11. **Documentation**: Updates to READMEs, API contracts, or schemas when affected.
 12. **Line-by-line Context**: Inspect every line of changed code in system context.
 
----
-
-### Step 3: Report Generation
-Write `wiki/<NNN>-<feature>/quality-review.md` using `references/review_report_template.md`:
-
-- **Status**:
-  - `APPROVED`: Meets all 12 criteria.
-  - `CHANGES_REQUESTED`: Issues must be fixed by Constructor.
-- Frontmatter: set `id` (`qreview-xxx`), `title`, `derived_from` (`evidence-xxx`), `status`, and `iteration` (1 to N).
-- Max iterations: Read `max_review_iterations` from `wiki/registry.yaml` (default: 3).
+Rules for findings:
+- Each finding cites `file:line`, states the problem in one sentence, and gives a concrete fix.
+- Classify each finding as **Required** (a correctness, resilience, or maintainability defect that must change) or **Suggested** (an improvement the author may decline).
+- Report only what you verified in the code. A criterion that does not apply to this change is `N/A`, not `PASSED`.
+- Security vulnerabilities are out of scope; if you notice one, add a single line pointing to `/security-reviewer` and move on.
 
 ---
 
-### Step 4: Constructor Feedback Loop
-If status is `CHANGES_REQUESTED`:
-1. Send feedback citing file paths, line numbers, and concrete fixes.
-2. Constructor refactors code, runs tests, and updates `evidence.md`.
-3. Re-evaluate up to `max_review_iterations`.
-4. When all issues are resolved, set status to `APPROVED`.
+### Step 4: Report Verdict
+Use `references/review_report_template.md`.
+
+- `APPROVED`: no Required findings. Suggested findings may still be listed.
+- `CHANGES_REQUESTED`: at least one Required finding.
+
+Present the report in the conversation, lead with the verdict and the Required findings, and end with the next action for the author. This skill reviews and reports; it does not edit the code. A re-review is a new run after the author has made changes.
 
 ---
 
-### Step 5: Validate Quality Review
-Run the validator:
+### Step 5: Save & Validate (optional)
+Only when the user asks for a file. Default path: `.quality-review/quality-review.md` in the project root; use the user's path if given.
+
 ```bash
-python <SKILLS_DIR>/quality-reviewer/scripts/validate_quality_review.py wiki/<NNN>-<feature>/quality-review.md
-```
-Sync the registry and log the decision:
-```bash
-python <SKILLS_DIR>/wiki-manager/scripts/wiki_tool.py sync
-python <SKILLS_DIR>/wiki-manager/scripts/wiki_tool.py log "Quality Reviewer" "<status> — iteration N"
+python <SKILLS_DIR>/quality-reviewer/scripts/validate_quality_review.py <path-to-quality-review.md>
 ```
 
----
-
-### Step 6: Next Step
-- If `CHANGES_REQUESTED`: Tell Constructor to address the findings in `quality-review.md`. If `iteration` already equals `max_review_iterations`, stop the loop and escalate the unresolved findings to the user for a decision (accept risk, extend iterations, or re-scope).
-- If `APPROVED`:
-  - If `security-review.md` is missing, tell the user to run `/security-reviewer`.
-  - If `security-review.md` is already passed, ask the user for final confirmation; once confirmed, run `wiki_tool.py status <module-id> completed`.
+Fix any validator error before reporting the file as done.

@@ -11,7 +11,7 @@ import os
 import sys
 import re
 
-REQUIRED_FRONTMATTER = ["id", "title", "derived_from", "status", "iteration"]
+REQUIRED_FRONTMATTER = ["title", "scope", "status"]
 VALID_STATUSES = ["PASS", "FAIL"]
 REQUIRED_SECTIONS = [
     r"## Executive Security Summary",
@@ -44,7 +44,7 @@ def parse_frontmatter(file_path):
         elif ":" in line:
             key, val = line.split(":", 1)
             key = key.strip()
-            val = val.strip().strip('"').strip("'")
+            val = re.sub(r"\s+#.*$", "", val).strip().strip('"').strip("'")  # drop inline YAML comment
             current_key = key
             if val:
                 meta[key] = val

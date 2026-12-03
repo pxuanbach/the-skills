@@ -35,3 +35,4 @@ node_modules/
 *.bak
 docs/paper_summary
 docs/paper_draft
+.commandcode

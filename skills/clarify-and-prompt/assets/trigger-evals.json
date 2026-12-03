@@ -5,16 +5,21 @@
     {"prompt": "Làm rõ giúp tôi yêu cầu rồi tạo prompt đầy đủ context để đưa cho agent.", "should_trigger": true},
     {"prompt": "My idea is vague: an app that helps teams review code faster. Ask me questions and turn it into a prompt.", "should_trigger": true},
     {"prompt": "Refine this idea into a detailed prompt I can give to a research agent about vector databases.", "should_trigger": true},
+    {"prompt": "Help me clarify a business problem from a meeting note; it is not about this codebase. Then write a prompt for an analyst agent.", "should_trigger": true},
     {"prompt": "Add a webhook feature to the order system now.", "should_trigger": false, "reason": "immediate execution"},
     {"prompt": "Write requirement.md for the checkout feature in the wiki.", "should_trigger": false, "reason": "formal SDLC documentation, use requirement-analyzer"},
     {"prompt": "Fix the null pointer in src/auth.ts line 42.", "should_trigger": false, "reason": "clear task, no clarification needed"},
     {"prompt": "Summarize this arXiv paper for me.", "should_trigger": false, "reason": "use read-paper"}
   ],
   "output_checks": [
-    "Generated prompt opens with an Objective section",
+    "Agent asks whether to scan the current workspace before reading any project files",
+    "Clarification starts from the real problem and its domain, not from the proposed solution",
+    "Generated prompt uses exactly four sections in order: <context>, <task>, <constraints>, then either <output_format> (report/document tasks) or <acceptance_criteria> (concrete action tasks), never both",
+    "Generated prompt contains no execution plan, suggested steps, or numbered how-to sequence",
     "Generated prompt contains no role or persona line (e.g. 'You are a ...')",
     "Generated prompt contains no 'as discussed', 'previously', 'continuing from', or 'handoff'",
+    "<context> is written as prose paragraphs, not a file-path or code inventory",
     "Interview has 3-5 questions per round, at most 2 rounds, each with a recommended default",
-    "Prompt includes Non-Goals and Acceptance Criteria sections"
+    "<constraints> lists Non-Goals; <acceptance_criteria> (when used) lists testable checks"
   ]
 }

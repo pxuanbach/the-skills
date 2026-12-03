@@ -7,7 +7,7 @@
 - Does the change integrate cleanly with system architecture without leaking abstractions?
 
 ## 2. Functionality & Routing Logic
-- Does the code achieve developer and business intent end-to-end?
+- Does the code achieve the stated (or clearly inferable) intent end-to-end?
 - **Routing & Navigation**: Are route transitions, redirect status codes (e.g., 302/303/307 redirects vs 200 JSON responses), route guards (Auth/Role permissions), query parameters, and history navigation correctly handled?
 - **State Persistence**: Is session/application state preserved and synchronized across redirects, page reloads, and navigation events?
 
@@ -51,6 +51,7 @@
 - If local code is inconsistent with project guidelines, adhere to the official standard.
 
 ## 11. Documentation
+- Mark `N/A` when the change touches no build, setup, API, route, env var, or deployment surface.
 - If changes impact build, setup, APIs, route definitions, environment variables, or deployment, are READMEs and docs updated?
 - If features were deleted or deprecated, was obsolete documentation removed?
 

@@ -1,8 +1,21 @@
 # Clarification Frameworks & Question Banks
 
-Use this reference during **Phase 1 (Context Scan & Method Routing)** and **Phase 2 (Framework-Driven Clarification)** to turn vague user requests into sharp, high-leverage questions.
+Use this reference during **Phase 1 (Problem Framing & Method Routing)** and **Phase 2 (Framework-Driven Clarification)** to turn vague user requests into sharp, high-leverage questions.
 
 Apply these frameworks **under the hood** — use them to structure your thinking and question design rather than lecturing the user on methodology.
+
+---
+
+## Part 0: Frame the Real Problem First
+
+Before choosing a framework, answer two questions internally:
+
+1. **What domain is this?** Coding/bugfix, architecture, research, writing, operations, game design, business process — the domain decides which question bank and blueprint apply.
+2. **What is the real problem behind the request?** Requests arrive as proposed solutions ("add a webhook", "build a dashboard"). Ask what breaks, who feels it, and what changes if the request is never implemented. If the answer is still the requested feature, dig one level deeper with 5 Whys before proceeding.
+
+Also decide where the context lives. **Do not read workspace files unless the user authorises it.** Ask once: *"Should I scan this project for context, or is the problem outside this workspace?"* If they decline, ask them to describe or paste the relevant facts.
+
+The frameworks below are tools for this framing, not a menu to present to the user.
 
 ---
 
@@ -57,8 +70,8 @@ Apply these frameworks **under the hood** — use them to structure your thinkin
 
 When writing your clarification turn in **Phase 2**, assemble 3–5 questions using this slot structure:
 
-1. **Slot 1 — Root Goal & Trigger (First Principles / JTBD / SCQA):** Confirm the core objective, trigger condition, and why current state is insufficient.
-2. **Slot 2 — Functional Scope & Architecture (MECE Bucket A):** Pin down the main data flow, tech stack integration, or structural approach.
+1. **Slot 1 — Real Problem & Domain (First Principles / JTBD / SCQA):** Confirm the domain, what is actually broken or needed, who experiences it, and why the current state is insufficient. Never accept the proposed solution as the problem.
+2. **Slot 2 — Functional Scope & Architecture (MECE Bucket A):** Pin down the main data flow, tech stack integration, or structural approach — only after the real problem is agreed.
 3. **Slot 3 — Edge Cases & Quantification (Socratic / MECE Bucket B):** Turn fuzzy requirements (error handling, performance, scale, format) into hard metrics.
 4. **Slot 4 — Guardrails & Non-Goals (Pre-mortem Inversion):** Explicitly confirm what is out of scope and what failure mode must be avoided.
 
@@ -69,7 +82,8 @@ When writing your clarification turn in **Phase 2**, assemble 3–5 questions us
 ## Part 3: Domain-Specific Question Banks
 
 ### 1. Coding & Bugfix Tasks
-*First inspect `package.json`, `pyproject.toml`, `Cargo.toml`, `AGENTS.md`, or target source files.*
+*Ask whether to scan the workspace first. Inspect `package.json`, `pyproject.toml`, `Cargo.toml`, `AGENTS.md`, or target source files only after the user agrees; otherwise ask them to describe the stack and entry points.*
+- **[Real Problem / Domain]:** What breaks in practice, who hits it, and what changes if this is never built? Is the request itself the fix, or a symptom of a deeper constraint?
 - **[JTBD / Trigger]:** What exact input, API call, or user action triggers this behavior, and what is the expected return value/state change?
 - **[MECE — State & Schema]:** Does this require schema/interface changes, or must it stay strictly backwards-compatible with existing callers? *(Recommended: Backwards-compatible)*
 - **[Socratic — Error & Edge Cases]:** When invalid input, empty data, or upstream timeout occurs, should it throw an exception, retry, or return a safe default? *(Recommended: ...)*

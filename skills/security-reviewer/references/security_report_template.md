@@ -1,22 +1,19 @@
 # Security Review Report Template
 
-Use this template to create `wiki/<NNN>-<feature>/security-review.md`.
+Use this layout for the report, whether it is shown in the conversation or saved to `.security-review/security-review.md`. The frontmatter is required only when saving; the validator checks it. Save the file beside `findings.json` so the validator can check triage.
 
 ```markdown
 ---
-id: sreview-001
-title: Security Review Report for <Feature Name>
-derived_from:
-  - evidence-001
+title: Security Review Report for <Target>
+scope: <what was reviewed, e.g. "branch feat/login vs main", "full scan", "src/api/">
 status: PASS # Options: PASS | FAIL
-iteration: 1
 ---
 
-# Security Review Report: <Feature Name>
+# Security Review Report: <Target>
 
 ## Executive Security Summary
 - **Final Decision**: PASS / FAIL
-- **Iteration**: 1 of 3
+- **Scope**: <same as frontmatter `scope`>
 - **Audited Components**: API endpoints, DB queries, Auth middleware, Dependencies
 - **Scan Plan**: `scan-plan.json` — profiles: nextjs, fastapi; degraded categories: none
 - **Total Vulnerabilities Found**: 0 High, 0 Medium, 0 Low
