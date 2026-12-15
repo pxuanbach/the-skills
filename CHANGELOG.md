@@ -2,6 +2,22 @@
 
 All notable changes to this skill are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.15.0] — 2026-12-15
+
+### Added
+- **`re-present`** `1.0.0`: re-present any long or dense text (article, report, paper, documentation, meeting notes, AI output) as a self-contained interactive HTML page, keeping the content and changing how it is laid out and explained. The agent maps the text and writes page JSON; a fixed template renders it, so every page gets the same layout, dark mode, print styles and accessibility.
+  - Four reading depths (gist, insights, grouped details, verbatim source) with a reading-depth rail that shows reading time per tier and a "you can stop here" marker.
+  - Every claim is marked fact, AI interpretation or assumption (solid, dashed, dotted rule plus a text label) and links to the source section it came from.
+  - Charts (`bar`, `share`, `line`, `timeline`) with hover values and a table view; tables with search, sort, column filter and CSV export; glossary tooltips; no network requests.
+  - Output language is an option: re-present in any language the user asks for; `en` and `vi` page labels are built in, others via `meta.labels`.
+  - `references/writing-style.md`: sentence rules and 18 AI-prose patterns to remove, with English and Vietnamese examples and Vietnamese conventions (when to keep English terms, decimal comma, Sino-Vietnamese padding). Adapted from the `humanizer` skill (MIT) and Wikipedia's "Signs of AI writing"; no runtime dependency on it.
+  - Step-through diagrams for key points that move: `flow` (process or pipeline), `sequence` (who sends what to whom), `compare` (the same system in two states), and `strip` (the source's own example text, shaded by where the weight goes, with an optional score-vs-threshold bar). Designed from research on explanatory graphics: the whole picture first with numbered steps, the caption in a callout next to the active part, one short motion cue, and reader-paced steps with no autoplay. Diagrams respect reduced motion, turn vertical on phones, print with every step listed, and have a "show as steps" text view. The build checks every id and weight.
+  - `references/illustration-guide.md`: how to turn key points into step-through diagrams, with type selection, recipes, step writing, examples for papers, reports, news, policy, documentation, and business documents, fidelity rules, design principles with sources, anti-patterns, current gaps with fallbacks, and a checklist for adding a new diagram type.
+  - Glossary tooltips: every term and abbreviation is mapped across all four tiers with a hover, focus, or tap tooltip (full form, meaning, link to a searchable glossary table). The build reads the shared glossary `assets/glossary.md` (UtilKits Glossary; `--glossary` for another file, `--no-glossary` to skip) and adds the terms the page uses, with their source links. On a page in another language the build lists those terms so the agent translates them into the page glossary. It also warns about any abbreviation left unexplained.
+  - `scripts/split-source.mjs` copies the original verbatim into sections and tables with ids, so tier 4 never has to be retyped.
+  - `scripts/build.mjs` validates the JSON, checks every ref, warns about numbers in tiers 1-2 that do not appear in the source, and injects the JSON into `assets/template.html`.
+  - `references/data-schema.md`, `references/representation-guide.md`, `assets/trigger-evals.json`, and a worked example (`examples/sample-source.md` → `sample-page.json` → `sample-page.html`).
+
 ## [1.14.0] — 2026-12-03
 
 ### Changed

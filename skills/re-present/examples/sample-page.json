@@ -1,0 +1,935 @@
+{
+ "meta": {
+  "title": "Hiệu năng API tháng 11/2026: chậm và lỗi nhiều hơn, chủ yếu ở thanh toán và tìm kiếm",
+  "subtitle": "Bản trình bày lại của báo cáo hiệu năng Orbit Shop (dữ liệu giả lập).",
+  "language": "vi",
+  "generated": "2026-12-15",
+  "source": {
+   "name": "sample-source.md",
+   "kind": "Báo cáo hiệu năng do AI tạo",
+   "date": "11/2026"
+  }
+ },
+ "tldr": "Tháng 11 không đạt cả hai SLO: p95 lên **412 ms** (SLO 350 ms) và tỷ lệ lỗi **0,82%** (SLO 0,5%). Nguyên nhân tập trung ở 5 endpoint của thanh toán, tìm kiếm và giữ hàng, chứ không phải toàn hệ thống.",
+ "decision": {
+  "text": "Ưu tiên tách lời gọi cổng thanh toán khỏi `POST /payment/confirm`: endpoint này vừa chậm nhất (1840 ms) vừa lỗi nhiều nhất (2,9%)."
+ },
+ "stats": [
+  {
+   "value": "412 ms",
+   "label": "p95 toàn hệ thống, SLO 350 ms",
+   "note": "Tháng 10: 287 ms",
+   "refs": [
+    "s3"
+   ]
+  },
+  {
+   "value": "0,82%",
+   "label": "Tỷ lệ lỗi, SLO 0,5%",
+   "note": "Tháng 10: 0,41%",
+   "refs": [
+    "s4"
+   ]
+  },
+  {
+   "value": "61%",
+   "label": "Thời gian chờ nằm ở 5 endpoint",
+   "note": "Chỉ chiếm 12% request",
+   "refs": [
+    "s3"
+   ]
+  },
+  {
+   "value": "18.400 USD",
+   "label": "Chi phí hạ tầng",
+   "note": "Tăng 12%",
+   "refs": [
+    "s6"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "text": "p95 tăng đều mỗi tuần, từ 291 ms lên 412 ms, trong khi p50 gần như không đổi: vấn đề nằm ở phần đuôi.",
+   "kind": "fact",
+   "refs": [
+    "s3"
+   ]
+  },
+  {
+   "text": "Checkout lỗi 2,4%, phần lớn là 504 Gateway Timeout khi gọi cổng thanh toán.",
+   "kind": "fact",
+   "refs": [
+    "s4"
+   ]
+  },
+  {
+   "text": "Tìm kiếm chậm đi sau khi chỉ mục tăng từ 1,2 triệu lên 1,9 triệu mục.",
+   "kind": "fact",
+   "refs": [
+    "s3"
+   ]
+  },
+  {
+   "text": "Phụ thuộc đồng bộ vào cổng thanh toán là rủi ro lớn nhất: nó gây cả độ trễ lẫn lỗi, và đã làm hỏng trải nghiệm trong sự cố 14/11.",
+   "kind": "inference",
+   "refs": [
+    "s4",
+    "s5"
+   ]
+  },
+  {
+   "text": "Số liệu search ngày 06/11 có thể bị thấp do thiếu log.",
+   "kind": "fact",
+   "refs": [
+    "s8"
+   ]
+  }
+ ],
+ "insights": [
+  {
+   "id": "tail",
+   "title": "Hệ thống không chậm đều: 5 endpoint chiếm 61% thời gian chờ",
+   "kind": "fact",
+   "confidence": "high",
+   "body": "p50 chỉ tăng từ 74 ms lên 79 ms, nhưng p95 tăng 43,6%. Phần lớn request vẫn nhanh; một nhóm nhỏ endpoint kéo phần đuôi lên.",
+   "chart": {
+    "type": "bar",
+    "title": "p95 của 5 endpoint chậm nhất",
+    "unit": "ms",
+    "highlight": [
+     "POST /payment/confirm"
+    ],
+    "data": [
+     {
+      "label": "POST /payment/confirm",
+      "value": 1840
+     },
+     {
+      "label": "GET /search",
+      "value": 1260
+     },
+     {
+      "label": "POST /checkout",
+      "value": 1120
+     },
+     {
+      "label": "GET /search/facets",
+      "value": 980
+     },
+     {
+      "label": "POST /stock/reserve",
+      "value": 910
+     }
+    ],
+    "note": "Đường SLO 350 ms thấp hơn cả endpoint chậm thứ 5 gần 3 lần."
+   },
+   "so_what": "Tối ưu toàn hệ thống sẽ tốn công mà ít tác dụng. Sửa đúng 5 endpoint này là đủ để kéo p95 về gần SLO.",
+   "evidence": [
+    {
+     "text": "5 endpoint chiếm 61% thời gian chờ, nhưng chỉ 12% request",
+     "refs": [
+      "s3"
+     ]
+    },
+    {
+     "text": "Số liệu từng endpoint trong phụ lục",
+     "refs": [
+      "tbl1"
+     ]
+    }
+   ],
+   "next": "Gắn chủ sở hữu cho từng endpoint trong danh sách 5 endpoint này."
+  },
+  {
+   "id": "trend",
+   "title": "Độ trễ tăng dần qua từng tuần, không phải do một sự cố",
+   "kind": "inference",
+   "confidence": "medium",
+   "body": "p95 tăng đều 5 tuần liên tiếp. Kiểu tăng này khớp với việc chỉ mục tìm kiếm phình to dần hơn là với một lần deploy lỗi.",
+   "chart": {
+    "type": "line",
+    "title": "p95 toàn hệ thống theo tuần",
+    "unit": "ms",
+    "x": [
+     "Tuần 44",
+     "Tuần 45",
+     "Tuần 46",
+     "Tuần 47",
+     "Tuần 48"
+    ],
+    "series": [
+     {
+      "name": "p95",
+      "values": [
+       291,
+       318,
+       356,
+       398,
+       412
+      ]
+     }
+    ]
+   },
+   "so_what": "Nếu không xử lý, p95 nhiều khả năng tiếp tục tăng cùng với số sản phẩm.",
+   "evidence": [
+    {
+     "text": "p95 theo tuần: 291, 318, 356, 398, 412 ms",
+     "refs": [
+      "s3"
+     ]
+    },
+    {
+     "text": "Chỉ mục tăng từ 1,2 triệu lên 1,9 triệu mục",
+     "refs": [
+      "s3"
+     ]
+    }
+   ],
+   "next": "Đối chiếu đường p95 với số mục trong chỉ mục theo ngày để xác nhận."
+  },
+  {
+   "id": "payment",
+   "title": "Cổng thanh toán là điểm nghẽn chung của độ trễ và lỗi",
+   "kind": "inference",
+   "confidence": "high",
+   "body": "`POST /payment/confirm` chậm nhất, lỗi nhiều nhất, và 68% lỗi của checkout là 504 Timeout. Timeout 2000 ms gần như bằng p95 của chính endpoint này (1840 ms), nên mỗi lần cổng thanh toán chậm thêm một chút là request bị cắt.",
+   "so_what": "Đây là luồng tạo ra doanh thu. Ngày 14/11 tỷ lệ lỗi của nó lên tới 18%.",
+   "evidence": [
+    {
+     "text": "Lỗi 2,9% ở POST /payment/confirm, 504 chiếm 68% lỗi checkout",
+     "refs": [
+      "s4"
+     ]
+    },
+    {
+     "text": "Suy giảm 2 giờ 10 phút ngày 14/11",
+     "refs": [
+      "s5"
+     ]
+    }
+   ],
+   "next": "Chuyển xác nhận thanh toán sang bất đồng bộ qua webhook, như khuyến nghị thứ nhất.",
+   "diagram": {
+    "type": "sequence",
+    "title": "Vì sao POST /payment/confirm hay bị 504",
+    "kind": "inference",
+    "refs": [
+     "s3",
+     "s4"
+    ],
+    "actors": [
+     {
+      "id": "client",
+      "label": "Ứng dụng"
+     },
+     {
+      "id": "gw",
+      "label": "API gateway",
+      "tone": "accent"
+     },
+     {
+      "id": "pay",
+      "label": "Cổng thanh toán"
+     }
+    ],
+    "messages": [
+     {
+      "from": "client",
+      "to": "gw",
+      "label": "POST /payment/confirm",
+      "note": "Người dùng xác nhận thanh toán, request đi qua API gateway.",
+      "refs": [
+       "s3"
+      ]
+     },
+     {
+      "from": "gw",
+      "to": "pay",
+      "label": "chờ tối đa 2000 ms",
+      "note": "Gateway gọi cổng thanh toán bên ngoài với timeout 2000 ms cho mọi lời gọi.",
+      "refs": [
+       "s4"
+      ]
+     },
+     {
+      "from": "pay",
+      "to": "gw",
+      "label": "p95: 1840 ms",
+      "tone": "bad",
+      "note": "p95 của endpoint là 1840 ms, phần lớn là thời gian chờ cổng thanh toán, nên chỉ còn rất ít khoảng dư trước timeout.",
+      "refs": [
+       "s3"
+      ]
+     },
+     {
+      "from": "gw",
+      "to": "client",
+      "label": "504 Gateway Timeout",
+      "tone": "bad",
+      "note": "Chậm thêm một chút là gateway cắt request và trả 504. Lỗi này chiếm 68% số lỗi của checkout.",
+      "refs": [
+       "s4"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "cost",
+   "title": "Chi phí tăng chủ yếu vì tìm kiếm",
+   "kind": "fact",
+   "confidence": "high",
+   "body": "Search là service tốn kém nhất với 6.300 USD, sau khi thêm 2 node cho cụm tìm kiếm.",
+   "chart": {
+    "type": "share",
+    "title": "Chi phí hạ tầng theo service",
+    "unit": "USD",
+    "data": [
+     {
+      "label": "search",
+      "value": 6300
+     },
+     {
+      "label": "checkout",
+      "value": 4100
+     },
+     {
+      "label": "catalog",
+      "value": 3200
+     },
+     {
+      "label": "inventory",
+      "value": 2300
+     },
+     {
+      "label": "account",
+      "value": 1500
+     },
+     {
+      "label": "notify",
+      "value": 1000
+     }
+    ]
+   },
+   "so_what": "Tối ưu chỉ mục có thể vừa giảm độ trễ vừa giảm chi phí.",
+   "evidence": [
+    {
+     "text": "Tổng 18.400 USD, tăng 12%",
+     "refs": [
+      "s6"
+     ]
+    }
+   ]
+  }
+ ],
+ "groups": [
+  {
+   "id": "recs",
+   "title": "Bốn khuyến nghị của báo cáo",
+   "summary": "Xếp theo tác động lên SLO. Mức cải thiện là ước tính, chưa được thử nghiệm.",
+   "items": [
+    {
+     "title": "Thanh toán bất đồng bộ",
+     "text": "Trả kết quả tạm, xác nhận qua webhook, retry có giới hạn cho `POST /payment/confirm`.",
+     "kind": "inference",
+     "refs": [
+      "s7"
+     ]
+    },
+    {
+     "title": "Tối ưu chỉ mục tìm kiếm",
+     "text": "Phân mảnh lại, cache facet phổ biến, giới hạn số facet trả về mặc định.",
+     "kind": "inference",
+     "refs": [
+      "s7"
+     ]
+    },
+    {
+     "title": "Sửa ánh xạ lỗi giữ hàng",
+     "text": "Trả đúng 409 thay vì 500 cho `POST /stock/reserve`, thêm khóa lạc quan.",
+     "kind": "inference",
+     "refs": [
+      "s7"
+     ]
+    },
+    {
+     "title": "Kiểm thử tải trước khuyến mãi",
+     "text": "Hệ số ít nhất 3,5 lần lưu lượng trung bình, dựa trên đỉnh 3,1 lần của Black Friday.",
+     "kind": "inference",
+     "refs": [
+      "s7"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "incidents",
+   "title": "Ba sự cố trong tháng",
+   "summary": "Không sự cố nào làm sập hệ thống, nhưng ngày 14/11 ảnh hưởng trực tiếp tới thanh toán.",
+   "chart": {
+    "type": "timeline",
+    "events": [
+     {
+      "date": "06/11",
+      "title": "Search mất kết nối chỉ mục",
+      "text": "47 phút, log không ghi đủ.",
+      "refs": [
+       "s5"
+      ]
+     },
+     {
+      "date": "14/11",
+      "title": "Cổng thanh toán suy giảm",
+      "text": "2 giờ 10 phút, lỗi của POST /payment/confirm lên 18%.",
+      "refs": [
+       "s5"
+      ]
+     },
+     {
+      "date": "27/11",
+      "title": "Black Friday",
+      "text": "Lưu lượng gấp 3,1 lần, p95 checkout lên 2350 ms trong 3 giờ.",
+      "refs": [
+       "s5"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "errors",
+   "title": "Lỗi theo service",
+   "summary": "Checkout và inventory vượt SLO; bốn service còn lại dưới 0,3%.",
+   "table": {
+    "columns": [
+     {
+      "key": "s",
+      "label": "Service"
+     },
+     {
+      "key": "e",
+      "label": "Tỷ lệ lỗi (%)",
+      "type": "number"
+     },
+     {
+      "key": "m",
+      "label": "Nguyên nhân chính"
+     }
+    ],
+    "rows": [
+     [
+      "checkout",
+      2.4,
+      "504 Timeout khi gọi cổng thanh toán"
+     ],
+     [
+      "inventory",
+      1.1,
+      "409 bị chuyển thành 500 ở POST /stock/reserve"
+     ],
+     [
+      "4 service còn lại",
+      "< 0,3",
+      "Không nổi bật"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "method",
+   "title": "Cách tính số liệu",
+   "summary": "Đo ở gateway, lỗi chỉ tính 5xx.",
+   "items": [
+    {
+     "title": "Độ trễ",
+     "text": "p50 và p95 tính trên toàn bộ request trong kỳ, đo ở gateway nên đã gồm mạng nội bộ.",
+     "kind": "fact",
+     "refs": [
+      "s1",
+      "s2"
+     ]
+    },
+    {
+     "title": "Lỗi",
+     "text": "Chỉ tính response 5xx; 4xx không tính vì phần lớn do client.",
+     "kind": "fact",
+     "refs": [
+      "s2"
+     ]
+    }
+   ]
+  }
+ ],
+ "caveats": [
+  {
+   "type": "gap",
+   "text": "Thiếu khoảng 47 phút log của search ngày 06/11.",
+   "refs": [
+    "s8"
+   ]
+  },
+  {
+   "type": "limit",
+   "text": "Không có độ trễ phía trình duyệt và ứng dụng di động, nên chưa phản ánh trải nghiệm thực của người dùng.",
+   "refs": [
+    "s8"
+   ]
+  },
+  {
+   "type": "assumption",
+   "text": "Mức cải thiện của các khuyến nghị là ước tính định tính, chưa kiểm chứng.",
+   "refs": [
+    "s8"
+   ]
+  }
+ ],
+ "glossary": [
+  {
+   "term": "p95",
+   "definition": "95% request nhanh hơn mức này. Phản ánh trải nghiệm của nhóm người dùng chậm nhất."
+  },
+  {
+   "term": "SLO",
+   "definition": "Mục tiêu chất lượng dịch vụ mà nhóm cam kết, ví dụ p95 dưới 350 ms.",
+   "full": "Service Level Objective"
+  },
+  {
+   "term": "504 Gateway Timeout",
+   "definition": "Gateway chờ service phía sau quá lâu nên cắt request."
+  },
+  {
+   "term": "POST",
+   "definition": "Kiểu request HTTP dùng để gửi dữ liệu lên máy chủ, ví dụ tạo đơn hàng."
+  },
+  {
+   "term": "USD",
+   "full": "United States Dollar",
+   "definition": "Đô la Mỹ."
+  },
+  {
+   "term": "API",
+   "full": "Application Programming Interface",
+   "definition": "Cổng để chương trình khác gọi chức năng của hệ thống, ở đây là các endpoint của Orbit Shop."
+  }
+ ],
+ "source": {
+  "sections": [
+   {
+    "id": "s1",
+    "title": "1. Phạm vi và nguồn dữ liệu",
+    "text": "Báo cáo này tổng hợp hiệu năng của nền tảng Orbit Shop (dữ liệu giả lập dùng làm ví dụ) trong 30 ngày, từ 01/11/2026 đến 30/11/2026. Phạm vi gồm 42 endpoint thuộc 6 service: checkout, catalog, search, account, inventory và notify. Tổng lưu lượng trong kỳ là 1,84 tỷ request.\n\nDữ liệu được lấy từ hệ thống APM, log của API gateway và bảng chi phí hạ tầng hằng tháng. Các chỉ số độ trễ được tính ở phía gateway, nên đã bao gồm thời gian mạng nội bộ giữa gateway và service."
+   },
+   {
+    "id": "s2",
+    "title": "2. Phương pháp tính",
+    "text": "Độ trễ p50 và p95 được tính theo từng endpoint trên toàn bộ request trong kỳ, không lấy trung bình của các giá trị theo ngày. Tỷ lệ lỗi là số response 5xx chia cho tổng request; các response 4xx không được tính là lỗi vì phần lớn do client gửi sai dữ liệu.\n\nSLO hiện hành của nền tảng là: p95 toàn hệ thống dưới 350 ms và tỷ lệ lỗi dưới 0,5%. Hai ngưỡng này được dùng để đánh giá đạt hay không đạt trong các phần sau."
+   },
+   {
+    "id": "s3",
+    "title": "3. Độ trễ",
+    "text": "p95 toàn hệ thống trong tháng 11 là 412 ms, tăng so với 287 ms của tháng 10, tức tăng 43,6%. Mức này vượt SLO 350 ms. p50 toàn hệ thống gần như không đổi, từ 74 ms lên 79 ms, cho thấy phần lớn request vẫn nhanh và vấn đề tập trung ở phần đuôi.\n\nDiễn biến p95 theo tuần: tuần 44 là 291 ms, tuần 45 là 318 ms, tuần 46 là 356 ms, tuần 47 là 398 ms và tuần 48 là 412 ms. Độ trễ tăng đều qua từng tuần chứ không nhảy vọt tại một thời điểm.\n\nNăm endpoint chậm nhất theo p95 là POST /payment/confirm (1840 ms), GET /search (1260 ms), POST /checkout (1120 ms), GET /search/facets (980 ms) và POST /stock/reserve (910 ms). Năm endpoint này chiếm 61% tổng thời gian chờ của người dùng trong kỳ, dù chỉ chiếm 12% số request.\n\nPhân tích trace cho thấy POST /payment/confirm dành phần lớn thời gian chờ phản hồi từ cổng thanh toán bên ngoài. GET /search và GET /search/facets chậm hơn rõ rệt sau khi chỉ mục sản phẩm tăng từ 1,2 triệu lên 1,9 triệu mục trong tháng."
+   },
+   {
+    "id": "s4",
+    "title": "4. Tỷ lệ lỗi",
+    "text": "Tỷ lệ lỗi toàn hệ thống là 0,82%, vượt SLO 0,5%. Tháng 10 con số này là 0,41%. Service checkout có tỷ lệ lỗi cao nhất với 2,4%, tiếp theo là inventory với 1,1%. Bốn service còn lại đều dưới 0,3%.\n\nPhần lớn lỗi của checkout đến từ POST /payment/confirm (2,9%) và POST /checkout (2,1%). Mã lỗi phổ biến nhất là 504 Gateway Timeout, chiếm 68% số lỗi của checkout. Timeout hiện được đặt ở 2000 ms cho mọi lời gọi tới cổng thanh toán.\n\nỞ inventory, lỗi chủ yếu đến từ POST /stock/reserve (1,7%) với mã 409 Conflict bị gateway chuyển thành 500 khi hai đơn hàng cùng giữ một SKU."
+   },
+   {
+    "id": "s5",
+    "title": "5. Sự cố trong kỳ",
+    "text": "Ngày 06/11: service search mất kết nối tới cụm chỉ mục trong 47 phút. Trong thời gian này log của search không được ghi đầy đủ.\n\nNgày 14/11: cổng thanh toán bên ngoài suy giảm trong 2 giờ 10 phút, tỷ lệ lỗi của POST /payment/confirm lên tới 18% trong khung giờ này.\n\nNgày 27/11 (Black Friday): lưu lượng đạt đỉnh 3,1 lần mức trung bình ngày. Hệ thống không sập, nhưng p95 của checkout lên 2350 ms trong 3 giờ cao điểm."
+   },
+   {
+    "id": "s6",
+    "title": "6. Chi phí hạ tầng",
+    "text": "Chi phí hạ tầng tháng 11 là 18.400 USD, tăng 12% so với tháng 10. Phần tăng chủ yếu đến từ cụm tìm kiếm (thêm 2 node) và băng thông trong đợt Black Friday. Chi phí theo service: search 6.300 USD, checkout 4.100 USD, catalog 3.200 USD, inventory 2.300 USD, account 1.500 USD và notify 1.000 USD."
+   },
+   {
+    "id": "s7",
+    "title": "7. Khuyến nghị",
+    "text": "Thứ nhất, tách lời gọi cổng thanh toán khỏi luồng đồng bộ của POST /payment/confirm: trả kết quả tạm cho client và xác nhận qua webhook, kèm retry có giới hạn. Việc này dự kiến giảm đáng kể cả p95 lẫn lỗi 504 của checkout.\n\nThứ hai, đánh giá lại cấu hình chỉ mục tìm kiếm sau khi số mục tăng lên 1,9 triệu: xem xét phân mảnh lại, cache kết quả facet phổ biến và giới hạn số facet trả về mặc định.\n\nThứ ba, sửa ánh xạ lỗi ở gateway để 409 Conflict của POST /stock/reserve được trả đúng mã cho client thay vì 500, đồng thời thêm cơ chế khóa lạc quan khi giữ hàng.\n\nThứ tư, chạy kiểm thử tải trước các đợt khuyến mãi lớn với hệ số ít nhất 3,5 lần lưu lượng trung bình, dựa trên mức đỉnh 3,1 lần của Black Friday năm nay."
+   },
+   {
+    "id": "s8",
+    "title": "8. Hạn chế của báo cáo",
+    "text": "Log của service search thiếu khoảng 47 phút trong sự cố ngày 06/11, nên số liệu của search trong ngày này có thể thấp hơn thực tế. Báo cáo không có dữ liệu độ trễ phía trình duyệt hoặc ứng dụng di động, nên chưa phản ánh trải nghiệm thực của người dùng cuối. Mức giảm dự kiến của các khuyến nghị là ước tính định tính, chưa được kiểm chứng bằng thử nghiệm."
+   }
+  ],
+  "tables": [
+   {
+    "id": "tbl1",
+    "title": "Phụ lục A. Số liệu theo endpoint",
+    "columns": [
+     {
+      "key": "service",
+      "label": "Service",
+      "filter": true
+     },
+     {
+      "key": "endpoint",
+      "label": "Endpoint"
+     },
+     {
+      "key": "req",
+      "label": "Request/ngày (nghìn)",
+      "type": "number"
+     },
+     {
+      "key": "p50",
+      "label": "p50 (ms)",
+      "type": "number"
+     },
+     {
+      "key": "p95",
+      "label": "p95 (ms)",
+      "type": "number"
+     },
+     {
+      "key": "err",
+      "label": "Lỗi (%)",
+      "type": "number"
+     }
+    ],
+    "rows": [
+     [
+      "checkout",
+      "POST /cart/items",
+      545,
+      18,
+      64,
+      0.13
+     ],
+     [
+      "checkout",
+      "GET /cart",
+      1845,
+      84,
+      248,
+      0.15
+     ],
+     [
+      "checkout",
+      "POST /checkout",
+      1852,
+      290,
+      1120,
+      2.1
+     ],
+     [
+      "checkout",
+      "POST /payment/intent",
+      2000,
+      67,
+      214,
+      0.29
+     ],
+     [
+      "checkout",
+      "POST /payment/confirm",
+      621,
+      380,
+      1840,
+      2.9
+     ],
+     [
+      "checkout",
+      "GET /orders/{id}",
+      169,
+      52,
+      168,
+      0.31
+     ],
+     [
+      "checkout",
+      "POST /coupons/apply",
+      1978,
+      80,
+      228,
+      0.42
+     ],
+     [
+      "catalog",
+      "GET /products",
+      1692,
+      29,
+      85,
+      0.42
+     ],
+     [
+      "catalog",
+      "GET /products/{id}",
+      2220,
+      76,
+      230,
+      0.41
+     ],
+     [
+      "catalog",
+      "GET /categories",
+      837,
+      52,
+      137,
+      0.38
+     ],
+     [
+      "catalog",
+      "GET /products/{id}/reviews",
+      748,
+      32,
+      82,
+      0.19
+     ],
+     [
+      "catalog",
+      "GET /brands",
+      2147,
+      102,
+      305,
+      0.33
+     ],
+     [
+      "catalog",
+      "GET /collections/{slug}",
+      1261,
+      23,
+      58,
+      0.25
+     ],
+     [
+      "catalog",
+      "GET /products/{id}/related",
+      172,
+      56,
+      135,
+      0.41
+     ],
+     [
+      "search",
+      "GET /search",
+      917,
+      210,
+      1260,
+      0.6
+     ],
+     [
+      "search",
+      "GET /search/suggest",
+      1276,
+      49,
+      155,
+      0.42
+     ],
+     [
+      "search",
+      "GET /search/facets",
+      437,
+      180,
+      980,
+      0.4
+     ],
+     [
+      "search",
+      "POST /search/log",
+      1057,
+      55,
+      140,
+      0.16
+     ],
+     [
+      "search",
+      "GET /search/trending",
+      600,
+      48,
+      142,
+      0.28
+     ],
+     [
+      "search",
+      "GET /search/recent",
+      1564,
+      100,
+      283,
+      0.39
+     ],
+     [
+      "search",
+      "GET /search/spell",
+      1694,
+      75,
+      219,
+      0.23
+     ],
+     [
+      "account",
+      "POST /auth/login",
+      643,
+      103,
+      282,
+      0.32
+     ],
+     [
+      "account",
+      "POST /auth/refresh",
+      979,
+      71,
+      189,
+      0.15
+     ],
+     [
+      "account",
+      "GET /me",
+      2006,
+      90,
+      315,
+      0.05
+     ],
+     [
+      "account",
+      "PATCH /me",
+      227,
+      25,
+      69,
+      0.07
+     ],
+     [
+      "account",
+      "GET /me/addresses",
+      386,
+      108,
+      265,
+      0.28
+     ],
+     [
+      "account",
+      "POST /me/addresses",
+      2252,
+      59,
+      180,
+      0.06
+     ],
+     [
+      "account",
+      "POST /auth/logout",
+      2219,
+      98,
+      345,
+      0.4
+     ],
+     [
+      "inventory",
+      "GET /stock/{sku}",
+      636,
+      87,
+      221,
+      0
+     ],
+     [
+      "inventory",
+      "POST /stock/reserve",
+      222,
+      150,
+      910,
+      1.7
+     ],
+     [
+      "inventory",
+      "POST /stock/release",
+      1819,
+      18,
+      56,
+      0.1
+     ],
+     [
+      "inventory",
+      "GET /warehouses",
+      2157,
+      62,
+      198,
+      0.11
+     ],
+     [
+      "inventory",
+      "GET /stock/batch",
+      324,
+      39,
+      105,
+      0.4
+     ],
+     [
+      "inventory",
+      "POST /stock/sync",
+      1569,
+      62,
+      130,
+      0.41
+     ],
+     [
+      "inventory",
+      "GET /stock/alerts",
+      492,
+      101,
+      215,
+      0.41
+     ],
+     [
+      "notify",
+      "POST /notify/email",
+      679,
+      105,
+      315,
+      0.31
+     ],
+     [
+      "notify",
+      "POST /notify/push",
+      166,
+      38,
+      93,
+      0.25
+     ],
+     [
+      "notify",
+      "GET /notify/prefs",
+      1236,
+      87,
+      280,
+      0.32
+     ],
+     [
+      "notify",
+      "PATCH /notify/prefs",
+      354,
+      21,
+      48,
+      0.41
+     ],
+     [
+      "notify",
+      "POST /notify/sms",
+      2160,
+      80,
+      282,
+      0.02
+     ],
+     [
+      "notify",
+      "GET /notify/history",
+      1876,
+      96,
+      354,
+      0.43
+     ],
+     [
+      "notify",
+      "POST /notify/webhook",
+      2157,
+      56,
+      140,
+      0.33
+     ]
+    ]
+   }
+  ]
+ }
+}

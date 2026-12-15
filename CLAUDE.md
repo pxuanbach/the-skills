@@ -47,7 +47,7 @@ No linter, formatter, or test runner is configured. The closest thing to a "revi
 
 The catalog has two layers. Treat changes to each differently.
 
-**1. Standalone skills** — `init-agents`, `screenshot`, `antigravity-cli`, `research-workflow`, `read-paper`, `review-skill`, `quality-reviewer`, `security-reviewer`. Each works in isolation; cross-references between them are advisory, not structural.
+**1. Standalone skills** — `init-agents`, `screenshot`, `antigravity-cli`, `research-workflow`, `read-paper`, `re-present`, `review-skill`, `quality-reviewer`, `security-reviewer`. Each works in isolation; cross-references between them are advisory, not structural.
 
 **2. SDLC RAD pipeline** — four skills designed to be used as a sequence, all coordinated through a shared "LLM Wiki" artifact directory:
 

@@ -1,0 +1,33 @@
+{
+  "skill": "re-present",
+  "cases": [
+    {"prompt": "This AI research report is 40 pages and I can't get through it. Make it easier to read.", "should_trigger": true},
+    {"prompt": "Bài báo này dài quá, trình bày lại giúp tôi cho dễ đọc, dễ hiểu hơn, dạng HTML tương tác.", "should_trigger": true},
+    {"prompt": "Diễn giải lại đoạn tài liệu chính sách này để tôi nắm được mình phải làm gì.", "should_trigger": true},
+    {"prompt": "Turn docs/audit-results.md into an interactive page my manager can skim in a minute.", "should_trigger": true},
+    {"prompt": "Here are the notes from a 2-hour meeting. Re-present them so I can see the decisions and open questions.", "should_trigger": true},
+    {"prompt": "The agent produced a 100-row comparison table. Make it something I can actually understand.", "should_trigger": true},
+    {"prompt": "Critique the methodology of this arXiv paper using PACES.", "should_trigger": false, "reason": "paper critique, use read-paper"},
+    {"prompt": "Research the top vector databases and write me a report.", "should_trigger": false, "reason": "new research, use research-workflow"},
+    {"prompt": "Build a dashboard that shows live sales from our database.", "should_trigger": false, "reason": "live data app, not re-presenting an existing text"},
+    {"prompt": "Clarify this vague idea and turn it into a prompt for an agent.", "should_trigger": false, "reason": "use clarify-and-prompt"},
+    {"prompt": "Translate this paragraph into English.", "should_trigger": false, "reason": "translation only"}
+  ],
+  "output_checks": [
+    "Output is a single HTML file built from assets/template.html, with the JSON in the #report-data block; no hand-written HTML or CSS",
+    "The JSON is saved next to the HTML so the page can be revised",
+    "tldr is 1-3 sentences and gives the text's gist as the kind-of-text table requires; it does not describe the text ('This article discusses...')",
+    "At most 4 stats and 5 findings; 2-7 insights; insight titles are full claims, not topics; stats and decision are omitted when the text has none",
+    "Every claim has kind fact, inference or assumption; every fact has at least one ref",
+    "Every ref matches a source section or table id; build.mjs reports no errors",
+    "Every number in tiers 1-2 appears in the source or has a derivation; build.mjs --source shows no unexplained number warnings",
+    "Every section and table of the original appears verbatim in source (tier 4); no paraphrase warnings",
+    "Visible text follows references/writing-style.md: no not-X-but-Y contrasts, one-line closers, dashes as connectors, forced triads, decorative bold, or AI vocabulary; the author's own hedges are kept",
+    "Jargon and assumed background are explained through glossary entries or insight bodies",
+    "Each mechanism, interaction, or change of state among the key points has a flow, sequence, or compare diagram (1 to 3 per page), every node comes from the text, and each step has a caption",
+    "Every abbreviation in tiers 1-3 has a glossary entry (the build prints no \"no glossary entry\" warning), and abbreviations have a \"full\" form",
+    "Charts are used only for comparison, share, trend or sequence; no dual axes; no invented data points",
+    "Page text is in the user's language; code, names and the verbatim source stay in the original",
+    "The reply gives the file path, the tldr, and the caveat count, without pasting the page content"
+  ]
+}

@@ -22,6 +22,7 @@ $FallbackSkills = @(
     "init-agents",
     "quality-reviewer",
     "read-paper",
+    "re-present",
     "requirement-analyzer",
     "research-workflow",
     "review-skill",
