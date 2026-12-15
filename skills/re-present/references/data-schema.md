@@ -42,7 +42,7 @@ Text fields accept a small inline markdown subset: `**bold**`, `` `code` ``, and
   "items": "{n} 件", "rows": "{n} / {total} 行", "foot": "{date} に作成。数値と引用は原文のまま。" }
 ```
 
-Keys: `depth`, `t1`-`t4`, `t1lead`-`t4lead`, `min`, `stop`, `next`, `fact`, `inference`, `assumption`, `conf` {high, medium, low}, `soWhat`, `evidence`, `nextStep`, `asTable`, `asChart`, `expand`, `collapse`, `theme`, `print`, `caveats`, `glossary`, `dgPlay`, `dgPause`, `dgReplay`, `dgPrev`, `dgNext`, `dgAll`, `dgStep` ("{n}", "{total}"), `dgAsSteps`, `dgAsDiagram`, `gTerm`, `gFull`, `gDef`, `gAll`, `gTool`, `ctype` {gap, conflict, assumption, limit}, `items` ("{n}"), `search`, `all`, `rows` ("{n}", "{total}"), `csv`, `noRows`, `src`, `other`, `derived`, `foot` ("{date}"). Any key left out keeps the English label.
+Keys: `depth`, `t1`-`t4`, `t1lead`-`t4lead`, `min`, `stop`, `next`, `fact`, `inference`, `assumption`, `conf` {high, medium, low}, `soWhat`, `evidence`, `nextStep`, `asTable`, `asChart`, `expand`, `collapse`, `theme`, `print`, `caveats`, `glossary`, `dgPlay`, `dgPause`, `dgReplay`, `dgPrev`, `dgNext`, `dgAll`, `dgStep` ("{n}", "{total}"), `dgAsSteps`, `dgAsDiagram`, `example`, `dgHint`, `dgKeyStore`, `dgKeyExt`, `dgKeyAsync` (the key that explains the shapes a diagram uses), `gTerm`, `gFull`, `gDef`, `gAll`, `gTool`, `gSrc`, `gFrom` (credit line, ends with a space before the source name), `ctype` {gap, conflict, assumption, limit}, `items` ("{n}"), `search`, `all`, `rows` ("{n}", "{total}"), `csv`, `noRows`, `src`, `other`, `derived`, `foot` ("{date}"). Any key left out keeps the English label.
 
 ## Stat
 
@@ -99,16 +99,17 @@ The page shows it under the item ("Derived: ..."), and `build.mjs` skips the num
 ```json
 {
   "id": "recs",
-  "title": "Four recommendations",
-  "summary": "Ordered by impact on the SLO. Gains are estimates.",
+  "title": "How is an error counted, and why does a 409 become one?",
+  "summary": "Only 5xx counts; the gateway turns some 409s into 500s.",
   "open": false,
-  "items": [ { "title": "Async payments", "text": "...", "kind": "inference", "refs": ["s7"] } ],
+  "items": [ { "title": "Only 5xx responses count as errors", "text": "4xx are mostly client mistakes...", "kind": "fact", "refs": ["s2"] } ],
+  "examples": [ { "title": "One 409 at inventory", "text": "Two orders hold the same SKU...", "kind": "inference", "refs": ["s2", "s4"] } ],
   "chart": { "type": "timeline", "events": [] },
   "table": { "columns": [], "rows": [] }
 }
 ```
 
-A group can hold any mix of `items`, one `diagram`, one `chart`, and one `table`. `summary` is shown while the group is collapsed, so it must stand alone. A table with more than 8 rows gets search and sort controls.
+A group can hold any mix of `items`, `examples`, one `diagram`, one `chart`, and one `table`. Write `title` as the reader's question and each item `title` as a claim (writing rules: `representation-guide.md`, "Writing tier 3 groups"). An example is `{ title?, text, kind?, refs? }`, shown in a shaded box labeled "Example": `kind` is `fact` (default, needs refs) when quoted from the source, `inference` when you constructed it. The build checks numbers in items and in `fact` examples against the source. `summary` is shown while the group is collapsed, so it must stand alone. A table with more than 8 rows gets search and sort controls.
 
 ## Caveat
 
@@ -172,11 +173,12 @@ Common fields: `type` (`flow`, `sequence`, `compare`, `strip`), `title`, `kind` 
 
 | Field | Notes |
 |---|---|
-| `nodes[]` | `{ id, label, sub?, col, row?, tone?, shape? }`. `col` is the layer, left to right (0, 1, 2 ...); `row` stacks nodes in the same layer (fractions like 0.5 center a node between two rows). On narrow screens the grid turns vertical. `tone`: `accent`, `good`, `bad`, `muted`. `shape`: `pill` for a decision or check. |
-| `edges[]` | `{ from, to, label?, tone?, id? }`. An edge's id is `"from>to"` unless you set `id`. |
-| `steps[]` | `{ caption, show[], refs? }`. `show` lists node and edge ids lit in that step; earlier steps stay visible, later ones are dimmed. |
+| `nodes[]` | `{ id, label, sub?, col, row?, tone?, shape? }`. `col` is the layer, left to right (0, 1, 2 ...); `row` stacks nodes in the same layer (fractions like 0.5 center a node between two rows). On narrow screens the grid turns vertical. `tone`: `accent`, `good`, `bad`, `muted`. `shape`: `pill` for a decision or check, `store` for a data store (database, queue, cache, file; drawn as a cylinder), `external` for a party outside the system (user, third-party service; square corners, heavier outline). |
+| `edges[]` | `{ from, to, label?, tone?, id?, style? }`. An edge's id is `"from>to"` unless you set `id`. In a data-flow diagram `label` names the data that moves ("order JSON"). `style: "dashed"` marks an async, optional, or return flow. |
+| `lanes[]` | Optional. `{ label, from, to? }`: a named band behind layers `from` to `to` (client, services, storage; trust zones; teams). Use it when the text groups components that way; skip it otherwise. |
+| `steps[]` | `{ caption, show[], pulse[]?, refs? }`. `pulse` lists up to 2 node ids that swell once to draw the eye (the bottleneck, the bypassed check). `show` lists node and edge ids lit in that step; earlier steps stay visible, later ones are dimmed. |
 
-**sequence**: parties exchanging messages over time. `actors[]` `{ id, label, tone? }`; `messages[]` `{ from, to, label, note?, tone?, refs? }`. Each message is one step; `note` is its caption (defaults to `label`). `from` equal to `to` draws a self-step.
+**sequence**: parties exchanging messages over time. `actors[]` `{ id, label, tone? }`; `messages[]` `{ from, to, label, note?, tone?, style?, refs? }`. `style: "dashed"` draws a reply or async message. Each message is one step; `note` is its caption (defaults to `label`). `from` equal to `to` draws a self-step.
 
 **compare**: the same nodes in two or more states. `nodes[]` as in flow; `states[]` `{ label, caption, highlight[], edges[], refs? }`. Each state's `edges` carry `weight` (0 to 1, line thickness), `label`, `tone`. Edges missing from a state fade out. The reader switches states with tabs.
 

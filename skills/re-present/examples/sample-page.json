@@ -303,14 +303,11 @@
       "value": 2300
      },
      {
-      "label": "account",
-      "value": 1500
-     },
-     {
-      "label": "notify",
-      "value": 1000
+      "label": "account + notify",
+      "value": 2500
      }
-    ]
+    ],
+    "derivation": "account 1.500 + notify 1.000 USD, gộp để biểu đồ có 5 phần"
    },
    "so_what": "Tối ưu chỉ mục có thể vừa giảm độ trễ vừa giảm chi phí.",
    "evidence": [
@@ -438,12 +435,12 @@
   },
   {
    "id": "method",
-   "title": "Cách tính số liệu",
-   "summary": "Đo ở gateway, lỗi chỉ tính 5xx.",
+   "title": "Số liệu được tính thế nào, và vì sao một lỗi 409 lại bị tính là lỗi?",
+   "summary": "Chỉ response 5xx là lỗi; ở inventory, gateway chuyển 409 thành 500 nên lỗi đó được đếm.",
    "items": [
     {
-     "title": "Độ trễ",
-     "text": "p50 và p95 tính trên toàn bộ request trong kỳ, đo ở gateway nên đã gồm mạng nội bộ.",
+     "title": "Độ trễ là p95 trên mọi request của kỳ, đo ở gateway",
+     "text": "p50 và p95 được tính theo từng endpoint trên toàn bộ request trong kỳ, không lấy trung bình các giá trị theo ngày. Vì đo ở gateway, con số đã gồm thời gian mạng nội bộ giữa gateway và service.",
      "kind": "fact",
      "refs": [
       "s1",
@@ -451,11 +448,22 @@
      ]
     },
     {
-     "title": "Lỗi",
-     "text": "Chỉ tính response 5xx; 4xx không tính vì phần lớn do client.",
+     "title": "Chỉ response 5xx là lỗi, vì 4xx phần lớn do client gửi sai dữ liệu",
+     "text": "Tỷ lệ lỗi là số response 5xx chia cho tổng request. Hai ngưỡng SLO dùng để chấm đạt hay không là p95 dưới 350 ms và lỗi dưới 0,5%.",
      "kind": "fact",
      "refs": [
       "s2"
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Một lỗi 409 ở inventory",
+     "text": "Hai đơn hàng cùng giữ một SKU thì POST /stock/reserve gặp 409 Conflict. Nếu response giữ nguyên là 409 thì thuộc 4xx và không được tính là lỗi. Gateway lại chuyển nó thành 500, nên nó được tính. Lỗi của inventory chủ yếu đến từ endpoint này (1,7%).",
+     "kind": "inference",
+     "refs": [
+      "s2",
+      "s4"
      ]
     }
    ]

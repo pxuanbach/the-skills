@@ -170,16 +170,34 @@ main { min-width: 0; }
 .dg .fig-head .kind { margin-left: 0.25rem; }
 .dg .fig-toggle { white-space: nowrap; }
 .dg-canvas svg { display: block; width: 100%; height: auto; margin: 0 auto; overflow: visible; }
-.dg .n rect { fill: var(--surface-2); stroke: var(--rule); stroke-width: 1.5; transition: fill 0.35s, stroke 0.35s, stroke-width 0.35s; }
+.dg .n rect, .dg .n path.shp { fill: var(--surface-2); stroke: var(--rule); stroke-width: 1.5; transition: fill 0.35s, stroke 0.35s, stroke-width 0.35s; }
 .dg .n .nl { fill: var(--ink); font-size: 14px; font-weight: 600; }
 .dg .n .ns { fill: var(--ink-2); font-size: 12.5px; }
-.dg .n.tone-accent rect { stroke: var(--accent); }
-.dg .n.tone-good rect { stroke: var(--good); }
-.dg .n.tone-bad rect { stroke: var(--bad); }
+.dg .n.tone-accent rect, .dg .n.tone-accent path.shp { stroke: var(--accent); }
+.dg .n.ext rect { stroke-width: 2.5; }
+.dg .n.store path.deco { fill: none; stroke: var(--rule); stroke-width: 1.5; }
+.dg .e.dashed .line { stroke-dasharray: 6 4; }
+.dg .lane rect { fill: color-mix(in srgb, var(--ink-3) 7%, transparent); stroke: none; }
+.dg .lane text { fill: var(--ink-3); font-size: 12px; font-weight: 600; }
+.dg .key text { fill: var(--ink-2); font-size: 12px; }
+.dg .key path, .dg .key rect, .dg .key line { fill: var(--surface-2); stroke: var(--ink-3); stroke-width: 1.5; }
+.dg .n { transform-box: fill-box; transform-origin: center; }
+.dg .n.pop { animation: dg-pop 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.25); }
+.dg .n.tone-bad.pop { animation: dg-nudge 0.4s ease-out; }
+.dg .e.draw .line { stroke-dasharray: 1; animation: dg-draw 0.7s ease-out; }
+.dg .n.beat { animation: dg-beat 0.8s ease-in-out; }
+.dg-cap.land { animation: dg-land 0.35s ease-out 0.18s backwards; }
+@keyframes dg-beat { 35% { transform: scale(1.07); } 70% { transform: scale(0.99); } }
+@keyframes dg-land { from { opacity: 0; } }
+@keyframes dg-pop { from { transform: scale(0.93); } to { transform: scale(1); } }
+@keyframes dg-nudge { 20% { transform: translateX(-4px); } 50% { transform: translateX(3px); } 80% { transform: translateX(-1px); } }
+@keyframes dg-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.dg .n.tone-good rect, .dg .n.tone-good path.shp { stroke: var(--good); }
+.dg .n.tone-bad rect, .dg .n.tone-bad path.shp { stroke: var(--bad); }
 .dg .n.tone-muted rect { stroke-dasharray: 4 3; }
-.dg .n.on rect { fill: var(--accent-wash); stroke: var(--accent); stroke-width: 2.5; }
-.dg .n.tone-bad.on rect { fill: color-mix(in srgb, var(--bad) 14%, var(--surface)); stroke: var(--bad); }
-.dg .n.tone-good.on rect { fill: color-mix(in srgb, var(--good) 14%, var(--surface)); stroke: var(--good); }
+.dg .n.on rect, .dg .n.on path.shp { fill: var(--accent-wash); stroke: var(--accent); stroke-width: 2.5; }
+.dg .n.tone-bad.on rect, .dg .n.tone-bad.on path.shp { fill: color-mix(in srgb, var(--bad) 14%, var(--surface)); stroke: var(--bad); }
+.dg .n.tone-good.on rect, .dg .n.tone-good.on path.shp { fill: color-mix(in srgb, var(--good) 14%, var(--surface)); stroke: var(--good); }
 .dg .life { stroke: var(--rule); stroke-width: 1.25; stroke-dasharray: 3 4; }
 .dg .e .line { fill: none; stroke: var(--ink-3); stroke-width: 1.75; transition: stroke-width 0.6s ease, stroke 0.35s; }
 .dg .e .head { fill: var(--ink-3); transition: fill 0.35s; }
@@ -291,6 +309,13 @@ details[open] > summary .chev { transform: rotate(180deg); }
 .items .it-head { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: baseline; margin-bottom: 0.25rem; }
 .items .it-head b { font-weight: 600; }
 .items p { margin: 0; color: var(--ink); max-width: var(--measure); }
+.examples { margin-top: 0.75rem; display: grid; gap: 0.75rem; }
+.ex { background: var(--surface-2); border: 1px solid var(--hair); border-radius: var(--radius-m); padding: 0.85rem 1rem; }
+.ex .ex-head { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: baseline; margin-bottom: 0.3rem; }
+.ex .ex-tag { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); }
+.ex .ex-head b { font-weight: 600; }
+.ex p { margin: 0 0 0.4rem; max-width: var(--measure); }
+.ex p:last-child { margin-bottom: 0; }
 .items p + p { margin-top: 0.4rem; }
 
 /* ---------- tables ---------- */
@@ -404,7 +429,7 @@ footer.doc-foot { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var
 @media (forced-colors: active) {
   .bars-h .bar, .share-bar span { forced-color-adjust: none; border: 1px solid CanvasText; }
   .claim { border-left-color: CanvasText; }
-  .dg .n rect, .dg .e .line { stroke: CanvasText; } .dg .e .head { fill: CanvasText; } .dg .n.on rect, .dg .e.on .line { stroke: Highlight; }
+  .dg .n rect, .dg .n path.shp, .dg .e .line { stroke: CanvasText; } .dg .e .head { fill: CanvasText; } .dg .n.on rect, .dg .e.on .line { stroke: Highlight; }
 }
 </style>
 </head>
@@ -429,9 +454,9 @@ footer.doc-foot { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var
       soWhat: "Why it matters", evidence: "Evidence", nextStep: "Next step",
       asTable: "Show as table", asChart: "Show as chart",
       dgPlay: "Play", dgPause: "Pause", dgReplay: "Replay", dgPrev: "Previous step", dgNext: "Next", dgAll: "Whole picture", dgHint: "Press Next to go through it step by step.",
-      dgStep: function (n, t) { return "Step " + n + " of " + t; }, dgAsSteps: "Show as steps", dgAsDiagram: "Show diagram",
+      dgKeyStore: "Data store", dgKeyExt: "Outside the system", dgKeyAsync: "Async or reply", dgStep: function (n, t) { return "Step " + n + " of " + t; }, dgAsSteps: "Show as steps", dgAsDiagram: "Show diagram",
       expand: "Expand all", collapse: "Collapse all", theme: "Theme", print: "Print or save PDF",
-      caveats: "Gaps and conflicts", glossary: "Terms and abbreviations", gTerm: "Term", gFull: "Stands for", gDef: "Meaning", gAll: "All terms", gTool: "Terms", gSrc: "Sources", gFrom: "Definitions with a source link come from ", ctype: { gap: "Missing", conflict: "Conflict", assumption: "Assumption", limit: "Limitation" },
+      caveats: "Gaps and conflicts", glossary: "Terms and abbreviations", gTerm: "Term", gFull: "Stands for", gDef: "Meaning", gAll: "All terms", gTool: "Terms", gSrc: "Sources", example: "Example", gFrom: "Definitions with a source link come from ", ctype: { gap: "Missing", conflict: "Conflict", assumption: "Assumption", limit: "Limitation" },
       items: function (n) { return n + (n === 1 ? " item" : " items"); },
       search: "Search rows", all: "All", rows: function (a, b) { return a === b ? b + " rows" : a + " of " + b + " rows"; },
       csv: "Download CSV", derived: "Derived: ", noRows: "No rows match.", src: "Source", other: "Other",
@@ -448,9 +473,9 @@ footer.doc-foot { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var
       soWhat: "Vì sao quan trọng", evidence: "Bằng chứng", nextStep: "Nên làm gì",
       asTable: "Xem dạng bảng", asChart: "Xem dạng biểu đồ",
       dgPlay: "Phát", dgPause: "Tạm dừng", dgReplay: "Phát lại", dgPrev: "Bước trước", dgNext: "Bước sau", dgAll: "Toàn cảnh", dgHint: "Bấm “Bước sau” để đi qua từng bước.",
-      dgStep: function (n, t) { return "Bước " + n + "/" + t; }, dgAsSteps: "Xem dạng các bước", dgAsDiagram: "Xem sơ đồ",
+      dgKeyStore: "Kho dữ liệu", dgKeyExt: "Bên ngoài hệ thống", dgKeyAsync: "Bất đồng bộ hoặc phản hồi", dgStep: function (n, t) { return "Bước " + n + "/" + t; }, dgAsSteps: "Xem dạng các bước", dgAsDiagram: "Xem sơ đồ",
       expand: "Mở tất cả", collapse: "Thu gọn tất cả", theme: "Giao diện", print: "In hoặc lưu PDF",
-      caveats: "Thiếu sót và mâu thuẫn", glossary: "Thuật ngữ và từ viết tắt", gTerm: "Thuật ngữ", gFull: "Viết đầy đủ", gDef: "Nghĩa", gAll: "Bảng thuật ngữ", gTool: "Thuật ngữ", gSrc: "Nguồn", gFrom: "Các định nghĩa có link nguồn lấy từ ", ctype: { gap: "Còn thiếu", conflict: "Mâu thuẫn", assumption: "Giả định", limit: "Giới hạn" },
+      caveats: "Thiếu sót và mâu thuẫn", glossary: "Thuật ngữ và từ viết tắt", gTerm: "Thuật ngữ", gFull: "Viết đầy đủ", gDef: "Nghĩa", gAll: "Bảng thuật ngữ", gTool: "Thuật ngữ", gSrc: "Nguồn", example: "Ví dụ", gFrom: "Các định nghĩa có link nguồn lấy từ ", ctype: { gap: "Còn thiếu", conflict: "Mâu thuẫn", assumption: "Giả định", limit: "Giới hạn" },
       items: function (n) { return n + " mục"; },
       search: "Tìm trong bảng", all: "Tất cả", rows: function (a, b) { return a === b ? b + " dòng" : a + " / " + b + " dòng"; },
       csv: "Tải CSV", derived: "Cách tính: ", noRows: "Không có dòng nào khớp.", src: "Nguồn", other: "Khác",
@@ -763,9 +788,9 @@ footer.doc-foot { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var
     var dx = e[0] - c2[0], dy = e[1] - c2[1], L0 = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / L0, uy = dy / L0;
     return sv("path", { class: "head", d: "M" + e[0] + "," + e[1] + " L" + (e[0] - ux * 9 + uy * 4.5) + "," + (e[1] - uy * 9 - ux * 4.5) + " L" + (e[0] - ux * 9 - uy * 4.5) + "," + (e[1] - uy * 9 + ux * 4.5) + "Z" });
   }
-  function edgeGroup(id, d, head, label, mid, tone) {
-    var g = sv("g", { class: "e" + (tone ? " tone-" + tone : ""), "data-id": id });
-    g.appendChild(sv("path", { class: "line", d: d }));
+  function edgeGroup(id, d, head, label, mid, tone, dashed) {
+    var g = sv("g", { class: "e" + (tone ? " tone-" + tone : "") + (dashed ? " dashed" : ""), "data-id": id });
+    g.appendChild(sv("path", { class: "line", d: d, pathLength: dashed ? null : 1 }));
     g.appendChild(head);
     if (MOTION) { var dot = sv("circle", { class: "dot", r: 4 }); dot.appendChild(sv("animateMotion", { dur: "0.9s", begin: "indefinite", fill: "freeze", path: d })); g.appendChild(dot); }
     var lt = sv("text", { class: "el", x: mid[0], y: mid[1] - 6, "text-anchor": "middle" }, [label || ""]);
@@ -780,19 +805,38 @@ footer.doc-foot { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var
     /* the gap between layers fits the longest edge label, so labels never sit under a node */
     var longest = edges.reduce(function (m, e) { return Math.max(m, String(e.label || "").length); }, 0);
     var nw = vertical ? 176 : 136, gapX = Math.max(48, Math.min(124, longest * 6.9 + 22));
-    var CW = nw + (vertical ? 44 : gapX), CH = vertical ? Math.max(92, 64 + (longest ? 26 : 0)) : 96, pad = 14, maxc = Math.floor(nw / 7.9);
+    var CW = nw + (vertical ? 44 : gapX), CH = vertical ? Math.max(92, 64 + (longest ? 26 : 0)) + ((d.lanes || []).length ? 24 : 0) : 96, pad = 14, maxc = Math.floor(nw / 7.9);
     var pos = {}, maxH = 0;
     nodes.forEach(function (n, i) {
       var lines = wrapText(n.label, maxc), sub = n.sub ? wrapText(n.sub, maxc + 3) : [];
-      var hgt = Math.max(48, 22 + lines.length * 17 + sub.length * 15);
+      var hgt = Math.max(48, 22 + lines.length * 17 + sub.length * 15) + (n.shape === "store" ? 12 : 0);
       maxH = Math.max(maxH, hgt);
       pos[n.id] = { col: n.col != null ? n.col : i, row: n.row || 0, lines: lines, sub: sub, h: hgt, n: n };
     });
     var cols = 0, rows = 0;
     Object.keys(pos).forEach(function (k) { var p = pos[k]; var a = vertical ? p.row : p.col, b = vertical ? p.col : p.row; cols = Math.max(cols, a); rows = Math.max(rows, b); p.cx = pad + a * CW + nw / 2; p.cy = pad + 10 + b * CH + maxH / 2; });
-    var W = pad * 2 + cols * CW + nw, H = pad * 2 + 20 + rows * CH + maxH;
+    var lanes = d.lanes || [], laneTop = lanes.length ? 20 : 0;
+    Object.keys(pos).forEach(function (k) { pos[k].cy += laneTop; });
+    var used = { store: nodes.some(function (n) { return n.shape === "store"; }), ext: nodes.some(function (n) { return n.shape === "external"; }), async: edges.some(function (e) { return e.style === "dashed"; }) };
+    var keyItems = [used.store && ["store", L.dgKeyStore], used.ext && ["ext", L.dgKeyExt], used.async && ["async", L.dgKeyAsync]].filter(Boolean);
+    var keyH = keyItems.length ? 30 : 0;
+    var W = pad * 2 + cols * CW + nw, H = pad * 2 + 20 + laneTop + rows * CH + maxH + keyH;
     var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": d.title || "" });
     svg.style.maxWidth = W * 1.15 + "px";
+    /* lanes: named bands behind a run of layers (client, services, storage), so position carries meaning */
+    lanes.forEach(function (ln) {
+      var c0 = ln.from || 0, c1 = ln.to == null ? c0 : ln.to, g = sv("g", { class: "lane" });
+      if (!vertical) {
+        var lx = pad + c0 * CW - 8, lw = (c1 - c0) * CW + nw + 16;
+        g.appendChild(sv("rect", { x: lx, y: pad - 4, width: lw, height: H - pad * 2 - keyH + 8, rx: 10 }));
+        g.appendChild(sv("text", { x: lx + 10, y: pad + 12 }, [ln.label || ""]));
+      } else {
+        var ly = pad + 10 + laneTop + c0 * CH - 26, lh = (c1 - c0) * CH + maxH + 32;
+        g.appendChild(sv("rect", { x: 2, y: ly, width: W - 4, height: lh, rx: 10 }));
+        g.appendChild(sv("text", { x: 12, y: ly + 16 }, [ln.label || ""]));
+      }
+      svg.appendChild(g);
+    });
     var eLayer = sv("g"), nLayer = sv("g");
     edges.forEach(function (e) {
       var a = pos[e.from], b = pos[e.to]; if (!a || !b) return;
@@ -810,14 +854,19 @@ footer.doc-foot { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var
         var my = (p0[1] + p3[1]) / 2; c1 = [p0[0], my]; c2 = [p3[0], my];
       }
       var path = "M" + p0.join(",") + " C" + c1.join(",") + " " + c2.join(",") + " " + p3.join(",");
-      var eg = edgeGroup(eid(e), path, arrowHead(c2, p3), e.label, bez(p0, c1, c2, p3, 0.5), e.tone);
+      var eg = edgeGroup(eid(e), path, arrowHead(c2, p3), e.label, bez(p0, c1, c2, p3, 0.5), e.tone, e.style === "dashed");
       if (!alongX) { var lt = eg.querySelector(".el"), mp = bez(p0, c1, c2, p3, 0.5); lt.setAttribute("x", mp[0] + 9); lt.setAttribute("y", mp[1] + 4); lt.setAttribute("text-anchor", "start"); }
       eLayer.appendChild(eg);
     });
     nodes.forEach(function (n) {
-      var p = pos[n.id], g = sv("g", { class: "n" + (n.tone ? " tone-" + n.tone : ""), "data-id": n.id });
+      var p = pos[n.id], g = sv("g", { class: "n" + (n.tone ? " tone-" + n.tone : "") + (n.shape === "store" ? " store" : "") + (n.shape === "external" ? " ext" : ""), "data-id": n.id });
       var x = p.cx - nw / 2, y = p.cy - p.h / 2;
-      g.appendChild(n.shape === "pill" ? sv("rect", { x: x, y: y, width: nw, height: p.h, rx: p.h / 2 }) : sv("rect", { x: x, y: y, width: nw, height: p.h, rx: 8 }));
+      if (n.shape === "store") {
+        /* data store: a cylinder */
+        var ry = 7, r = x + nw, b = y + p.h;
+        g.appendChild(sv("path", { class: "shp", d: "M" + x + "," + (y + ry) + " A" + nw / 2 + "," + ry + " 0 0 1 " + r + "," + (y + ry) + " L" + r + "," + (b - ry) + " A" + nw / 2 + "," + ry + " 0 0 1 " + x + "," + (b - ry) + " Z" }));
+        g.appendChild(sv("path", { class: "deco", d: "M" + x + "," + (y + ry) + " A" + nw / 2 + "," + ry + " 0 0 0 " + r + "," + (y + ry) }));
+      } else g.appendChild(sv("rect", { x: x, y: y, width: nw, height: p.h, rx: n.shape === "pill" ? p.h / 2 : n.shape === "external" ? 2 : 8 }));
       var top = p.cy - ((p.lines.length - 1) * 17 + p.sub.length * 15) / 2 + 5;
       g.appendChild(textLines(p.lines, p.cx, top, 17, "nl"));
       if (p.sub.length) g.appendChild(textLines(p.sub, p.cx, top + p.lines.length * 17, 15, "ns"));
@@ -825,6 +874,17 @@ footer.doc-foot { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var
       nLayer.appendChild(g);
     });
     svg.appendChild(eLayer); svg.appendChild(nLayer);
+    if (keyItems.length) {
+      var kg = sv("g", { class: "key" }), kx = pad, ky = H - pad - 4;
+      keyItems.forEach(function (it) {
+        if (it[0] === "store") { kg.appendChild(sv("path", { d: "M" + kx + "," + (ky - 8) + " a7,3 0 0 1 14,0 v8 a7,3 0 0 1 -14,0 z" })); kg.appendChild(sv("path", { d: "M" + kx + "," + (ky - 8) + " a7,3 0 0 0 14,0" })); }
+        else if (it[0] === "ext") kg.appendChild(sv("rect", { x: kx, y: ky - 10, width: 14, height: 11, rx: 1 }));
+        else kg.appendChild(sv("line", { x1: kx, y1: ky - 4, x2: kx + 16, y2: ky - 4, "stroke-dasharray": "4 3" }));
+        kg.appendChild(sv("text", { x: kx + 22, y: ky }, [it[1]]));
+        kx += 22 + it[1].length * 6.6 + 22;
+      });
+      svg.appendChild(kg);
+    }
     return svg;
   }
   function drawSequence(d) {
@@ -849,7 +909,7 @@ footer.doc-foot { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var
       if (x1 === x2) { path = "M" + x1 + "," + (y - 10) + " C" + (x1 + 54) + "," + (y - 10) + " " + (x1 + 54) + "," + (y + 12) + " " + (x1 + 4) + "," + (y + 12); c2 = [x1 + 54, y + 12]; end = [x1 + 4, y + 12]; mid = [x1 + 40, y - 12]; }
       else { var sx = x2 > x1 ? 1 : -1; end = [x2 - sx * 4, y]; c2 = [x1, y]; path = "M" + (x1 + sx * 4) + "," + y + " L" + end.join(","); mid = [(x1 + x2) / 2, y]; }
       var lab = wrapText(m.label, Math.max(10, Math.floor(Math.abs(x2 - x1 || 120) / 7)));
-      var g = edgeGroup(m.id || "m" + j, path, arrowHead(c2, end), "", mid, m.tone);
+      var g = edgeGroup(m.id || "m" + j, path, arrowHead(c2, end), "", mid, m.tone, m.style === "dashed");
       var lt = g.querySelector(".el"), nt = x1 === x2 ? textLines(lab, x1 + 62, y + 5, 13, "el") : textLines(lab, mid[0], mid[1] - 8 - (lab.length - 1) * 13, 13, "el");
       if (x1 === x2) { nt.setAttribute("text-anchor", "start"); Array.prototype.forEach.call(nt.childNodes, function (t) { t.setAttribute("x", x1 + 62); }); }
       lt.parentNode.replaceChild(nt, lt);
@@ -882,7 +942,7 @@ footer.doc-foot { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var
   function diagram(d) {
     if (!d || !/^(flow|sequence|compare|strip)$/.test(d.type)) return null;
     var frames = [], allEdges = d.edges || [];
-    if (d.type === "flow") (d.steps || []).forEach(function (st) { frames.push({ caption: st.caption, refs: st.refs, on: st.show || [] }); });
+    if (d.type === "flow") (d.steps || []).forEach(function (st) { frames.push({ caption: st.caption, refs: st.refs, on: st.show || [], pulse: st.pulse || [] }); });
     if (d.type === "sequence") (d.messages || []).forEach(function (m, j) { frames.push({ caption: m.note || m.label, refs: m.refs, on: [m.id || "m" + j, m.from, m.to] }); });
     if (d.type === "compare") {
       var seen = {}; allEdges = [];
@@ -908,7 +968,7 @@ footer.doc-foot { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var
       leader = h("div", { class: "dg-leader", "aria-hidden": "true", hidden: true }); holder.appendChild(leader);
       apply();
     }
-    var cur = -1, timer = 0, touched = false, playing = false, leader = null, prevOn = {};
+    var lastPulse = -2, lastCap = -2, cur = -1, timer = 0, touched = false, playing = false, leader = null, prevOn = {};
     var cap = h("p", { class: "dg-cap", "aria-live": "polite" });
     var count = h("span", { class: "dg-count" });
     var playBtn, prevBtn, nextBtn, seg = [];
@@ -955,13 +1015,22 @@ footer.doc-foot { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var
         el.classList.toggle("on", on); el.classList.toggle("dim", !on && !was);
         if (on) nowOn[id] = 1;
         /* the one motion cue: a dot runs once along an arrow as it becomes active */
+        /* emphasis: a part the step wants the reader to look at (the bottleneck, the bypassed check) swells once */
+        if (MOTION && f && f.pulse && f.pulse.indexOf(id) >= 0 && lastPulse !== cur) { el.classList.remove("beat"); void el.getBoundingClientRect(); el.classList.add("beat"); setTimeout(function () { el.classList.remove("beat"); }, 900); }
+        if (on && !prevOn[id] && MOTION) {
+          var cls = isEdge ? "draw" : "pop";
+          el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls);
+          setTimeout(function () { el.classList.remove(cls); }, 800);
+        }
         if (on && isEdge && !prevOn[id]) { var an = el.querySelector("animateMotion"); if (an && an.beginElement) { el.classList.add("go"); try { an.beginElement(); } catch (e) {} setTimeout(function () { el.classList.remove("go"); }, 950); } }
       });
-      prevOn = nowOn;
+      prevOn = nowOn; lastPulse = cur;
       cap.innerHTML = "";
       if (f) { cap.innerHTML = inline(f.caption || ""); var r = refs(f.refs); if (r) cap.appendChild(r); if (window.__markTerms) window.__markTerms(cap); }
       else cap.textContent = d.caption || (frames.length ? L.dgHint : "");
       placeCap(f);
+      if (MOTION && f && lastCap !== cur) { cap.classList.remove("land"); void cap.offsetWidth; cap.classList.add("land"); }
+      lastCap = cur;
       count.textContent = frames.length ? (f ? L.dgStep(cur + 1, frames.length) : L.dgAll) : "";
       if (prevBtn) { prevBtn.disabled = cur <= (d.type === "compare" ? 0 : -1); nextBtn.disabled = cur >= frames.length - 1; }
       seg.forEach(function (b, i) { b.setAttribute("aria-pressed", i === cur ? "true" : "false"); });
@@ -1144,11 +1213,15 @@ footer.doc-foot { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var
     var sec = h("section", { class: "tier", id: t.id, "aria-labelledby": t.id + "-h" }, [tierHead(t)]);
     var holder = h("div", { class: "col-wide" });
     groups.forEach(function (g, gi) {
-      var n = (g.items || []).length + (g.table ? (g.table.rows || []).length : 0) + (g.chart && g.chart.type === "timeline" ? (g.chart.events || []).length : 0);
+      var n = (g.items || []).length + (g.examples || []).length + (g.table ? (g.table.rows || []).length : 0) + (g.chart && g.chart.type === "timeline" ? (g.chart.events || []).length : 0);
       var body = h("div", { class: "group-body" });
       if ((g.items || []).length) body.appendChild(h("ul", { class: "items" }, g.items.map(function (it) {
         var head = h("div", { class: "it-head" }, [it.title ? mdInline("b", it.title) : null, it.kind ? kindTag(it.kind) : null, refs(it.refs)]);
         return h("li", null, [head, h("div", { html: md(it.text) })]);
+      })));
+      if ((g.examples || []).length) body.appendChild(h("div", { class: "examples" }, g.examples.map(function (ex) {
+        var head = h("div", { class: "ex-head" }, [h("span", { class: "ex-tag" }, [L.example]), ex.title ? mdInline("b", ex.title) : null, kindTag(ex.kind || "fact"), refs(ex.refs)]);
+        return h("div", { class: "ex" }, [head, h("div", { html: md(ex.text) })]);
       })));
       if (g.diagram) body.appendChild(diagram(g.diagram));
       if (g.chart) body.appendChild(figure(g.chart));

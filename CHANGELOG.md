@@ -2,6 +2,34 @@
 
 All notable changes to this skill are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.16.0] — 2026-12-15
+
+### Changed
+- **`re-present`** `1.0.0 → 1.2.0`: better handling of technical documents (design docs, architecture, API and protocol specs, RFCs, runbooks, incident reports).
+  - Workflow step 2 now scans technical text for data flows, call sequences, status lifecycles, layers, and normal-vs-failure paths, and allows 2 to 5 diagrams for them (was 1 to 3).
+  - `flow` nodes gain `shape: "store"` (data store, drawn as a cylinder) and `shape: "external"` (party outside the system); `flow` and `compare` edges gain `style: "dashed"` (async, optional, or return flow) and `sequence` messages gain `style: "dashed"` (reply or async). Data-flow edges label the data that moves.
+  - `references/illustration-guide.md` section 5 maps technical content to recipes: data flow, sequence, state machine, architecture layers, and failure-path comparison; entity-relationship models are listed as not drawable yet with a fallback.
+  - `flow` and `compare` take `lanes[]`: named bands behind a run of layers (client, services, storage), drawn with the author's labels. A small key explains the cylinder, outside-party, and dashed shapes a diagram uses.
+  - Motion refined after the motion-graphics and frontend-design guidance: an active arrow draws on and its new node settles in once; a `bad` node nudges once. Still reader-paced, still no loops, still none under reduced motion.
+  - `references/illustration-guide.md` now teaches a diagram design process taken from motion-graphics practice: a brief per diagram (question, dominant idea, hero frame), design the finished picture before the steps, reuse-first recipes, one dominant motif, change one thing per step, caption lands after the part (section 1b); a motion vocabulary mapping each primitive to what it means (4a); structure that carries meaning, read order, and a verify checklist (4, 7b).
+  - `flow` steps accept `pulse[]` (up to 2 node ids that swell once as emphasis); the caption now lands just after the part appears.
+  - `scripts/snapshot.mjs`: proof snapshots of every diagram step at laptop and phone width, with console-error and overflow checks.
+  - `scripts/build.mjs` validates the new `shape`, `style`, and `lanes` values.
+  - Tier 3 (details) now answers questions with examples instead of listing terms. Each group is titled as a reader's question, its items are claims with their reason, and `groups[].examples[]` (`{ title?, text, kind?, refs? }`, drawn in a shaded "Example" box) holds 1 or 2 worked cases: quoted from the source (`fact`) or constructed from its own rule (`inference`).
+  - Workflow step 2.6 plans tier 3 as questions; new Core principle "Detail answers questions" and an anti-pattern for tier 3 as a glossary; `references/representation-guide.md` gains "Writing tier 3 groups".
+  - `scripts/build.mjs` warns on group items without a title, `fact` examples without refs, tier 3 with no examples, 3-to-7 group count, and source sections cited nowhere in tiers 1 to 3 (when they exceed 25% of the source words); it checks numbers in tier 3 items and `fact` examples against the source.
+
+### Fixed
+- **`re-present`**: consistency pass.
+  - `SKILL.md`: the no-Node fallback escapes `<` as `\u003c` (it said `<`); charts offering a table view exclude `timeline`.
+  - `scripts/snapshot.mjs`: finds step controls by class instead of English button text (the Vietnamese label was never matched), steps `compare` and `strip` tabs, and warns when it captures fewer steps than the page lists.
+  - `references/illustration-guide.md`: one step limit (3 to 8), state machines no longer listed as undrawable, statuses use plain nodes, section pointers say 7b.
+  - `references/data-schema.md`: `meta.labels` lists every label key the template reads (`dgHint`, `dgKeyStore`, `dgKeyExt`, `dgKeyAsync`, `gSrc`, `gFrom`).
+  - `assets/trigger-evals.json`: the diagram budget check no longer contradicts the technical-document check.
+  - Trimmed content an agent does not need to build a page: `SKILL.md` section "What the page does" and 5 of 8 anti-pattern rows; `illustration-guide.md` section 8 down to 2 rows; `representation-guide.md` "Fidelity checklist" (the build and Core principles cover it). The maintainer section "Extending the template" and the research Sources moved to `notes/re-present-extending-template.md`.
+  - Condensed `illustration-guide.md` sections 4a, 5b, 7 and `representation-guide.md` "Wording" (`tldr`, `decision`) to what changes the JSON an agent writes; shortened the file list in `SKILL.md`.
+  - `examples/`: `sample-page.html` rebuilt from the current template; the sample's share chart has 5 parts, so the build prints no warning.
+
 ## [1.15.0] — 2026-12-15
 
 ### Added

@@ -156,10 +156,25 @@ arr(data.insights).forEach((it, i) => {
   arr(it.evidence).forEach((e, j) => checkRefs(`${w} evidence[${j}]`, e.refs ?? (e.ref ? [e.ref] : [])));
   checkChart(w, it.chart);
 });
+if (arr(data.groups).length && (arr(data.groups).length < 3 || arr(data.groups).length > 7)) warns.push(`groups has ${data.groups.length} entries; tier 3 works best with 3 to 7`);
 arr(data.groups).forEach((g, i) => {
-  arr(g.items).forEach((it, j) => { checkKind(`groups[${i}].items[${j}]`, it.kind, false); checkRefs(`groups[${i}].items[${j}]`, it.refs); });
+  arr(g.items).forEach((it, j) => {
+    const w = `groups[${i}].items[${j}]`;
+    checkKind(w, it.kind, false); checkRefs(w, it.refs);
+    // A title-less item is a bare paragraph; a title that is a bare term with a one-line text is a glossary entry. Tier 3 answers questions (references/representation-guide.md).
+    if (!it.title) warns.push(`${w}: no title; write the answer as a claim ("The quadratic term fixes the fit at large model sizes")`);
+    if (!it.text) errors.push(`${w}: text is required`);
+  });
+  arr(g.examples).forEach((ex, j) => {
+    const w = `groups[${i}].examples[${j}]`;
+    if (!ex.text) errors.push(`${w}: text is required`);
+    checkKind(w, ex.kind, false); checkRefs(w, ex.refs);
+    if ((ex.kind ?? "fact") === "fact" && !arr(ex.refs).length) warns.push(`${w} is a fact with no refs; quote it from the source and link it, or set kind "inference" for an example you constructed`);
+  });
   checkChart(`groups[${i}]`, g.chart);
 });
+if (arr(data.groups).length && !arr(data.groups).some((g) => arr(g.examples).length))
+  warns.push(`tier 3 has no examples. Where the text describes a process, rule, metric, or formula, add a worked example (quoted from the source, or constructed and marked kind "inference")`);
 arr(data.caveats).forEach((c, i) => checkRefs(`caveats[${i}]`, c.refs));
 
 // ---- diagrams: every id resolves, and the size stays readable ----
@@ -173,7 +188,7 @@ for (const [w, dg] of diagrams) {
     const actors = new Set(arr(dg.actors).map((a) => a.id));
     if (actors.size < 2) errors.push(`${w}: a sequence needs at least 2 actors`);
     if (actors.size > 5) warns.push(`${w}: ${actors.size} actors; more than 5 gets too narrow to read`);
-    arr(dg.messages).forEach((m, j) => { for (const k of ["from", "to"]) if (!actors.has(m[k])) errors.push(`${w}.messages[${j}].${k} "${m[k]}" is not an actor id`); checkRefs(`${w}.messages[${j}]`, m.refs); });
+    arr(dg.messages).forEach((m, j) => { if (m.style && m.style !== "dashed") errors.push(`${w}.messages[${j}].style must be "dashed" (a reply or async message)`); for (const k of ["from", "to"]) if (!actors.has(m[k])) errors.push(`${w}.messages[${j}].${k} "${m[k]}" is not an actor id`); checkRefs(`${w}.messages[${j}]`, m.refs); });
     if (arr(dg.messages).length > 8) warns.push(`${w}: ${dg.messages.length} messages; keep a sequence to 8 or split it`);
     continue;
   }
@@ -192,15 +207,16 @@ for (const [w, dg] of diagrams) {
     continue;
   }
   const nodes = arr(dg.nodes), ids = new Set();
-  nodes.forEach((n, j) => { if (!n.id || !n.label) errors.push(`${w}.nodes[${j}]: id and label are required`); if (ids.has(n.id)) errors.push(`${w}: node id "${n.id}" is used twice`); ids.add(n.id); });
+  nodes.forEach((n, j) => { if (n.shape && !["pill", "store", "external"].includes(n.shape)) errors.push(`${w}.nodes[${j}]: shape must be pill, store, or external`); if (!n.id || !n.label) errors.push(`${w}.nodes[${j}]: id and label are required`); if (ids.has(n.id)) errors.push(`${w}: node id "${n.id}" is used twice`); ids.add(n.id); });
   if (nodes.length > 9) warns.push(`${w}: ${nodes.length} nodes; above 9 a diagram stops being readable, so split it or merge steps`);
   const cols = new Set(nodes.map((n, j) => n.col ?? j));
+  arr(dg.lanes).forEach((ln, j) => { if (!ln.label) errors.push(`${w}.lanes[${j}]: label is required`); if (!Number.isInteger(ln.from) || (ln.to != null && (!Number.isInteger(ln.to) || ln.to < ln.from))) errors.push(`${w}.lanes[${j}]: from (and to) must be layer numbers, with to >= from`); });
   if (cols.size > 5) warns.push(`${w}: ${cols.size} columns; above 5 the text shrinks on a laptop. Merge nodes or wrap into rows`);
   const edgeList = dg.type === "compare" ? arr(dg.states).flatMap((st) => arr(st.edges)) : arr(dg.edges);
   edgeList.forEach((e) => { for (const k of ["from", "to"]) if (!ids.has(e[k])) errors.push(`${w}: edge ${eid(e)}: ${k} "${e[k]}" is not a node id`); });
   const known = new Set([...ids, ...edgeList.map(eid)]);
   if (dg.type === "flow") {
-    arr(dg.steps).forEach((st, j) => { arr(st.show).forEach((id) => { if (!known.has(id)) errors.push(`${w}.steps[${j}].show: "${id}" is not a node or edge id (edges are "from>to" unless they set id)`); }); if (!st.caption) warns.push(`${w}.steps[${j}]: no caption`); checkRefs(`${w}.steps[${j}]`, st.refs); });
+    arr(dg.steps).forEach((st, j) => { arr(st.pulse).forEach((id) => { if (!ids.has(id)) errors.push(`${w}.steps[${j}].pulse: "${id}" is not a node id`); }); if (arr(st.pulse).length > 2) warns.push(`${w}.steps[${j}]: more than 2 pulses in one step; emphasis only works on one or two parts`); arr(st.show).forEach((id) => { if (!known.has(id)) errors.push(`${w}.steps[${j}].show: "${id}" is not a node or edge id (edges are "from>to" unless they set id)`); }); if (!st.caption) warns.push(`${w}.steps[${j}]: no caption`); checkRefs(`${w}.steps[${j}]`, st.refs); });
     if (arr(dg.steps).length > 8) warns.push(`${w}: ${dg.steps.length} steps; keep it to 8`);
   } else {
     if (arr(dg.states).length < 2) errors.push(`${w}: compare needs at least 2 states`);
@@ -277,6 +293,11 @@ if (sourcePath) {
     if (d(it.chart)) arr(it.chart?.data).forEach((x, j) => push(`insights[${i}].chart.data[${j}]`, String(x.value)));
   });
   diagrams.forEach(([w, dg]) => d(dg) && push(w, diagramText(dg)));
+  // Tier 3 items and examples quoted from the source follow the same rule; a constructed example (kind "inference") may use plain hypothetical values.
+  arr(data.groups).forEach((g, i) => {
+    arr(g.items).forEach((it, j) => d(it) && push(`groups[${i}].items[${j}]`, it.text));
+    arr(g.examples).forEach((ex, j) => d(ex) && (ex.kind ?? "fact") === "fact" && push(`groups[${i}].examples[${j}]`, ex.text));
+  });
   const missing = [];
   for (const [where, s] of texts) {
     for (const m of s.match(/\d[\d.,]*\d|\d/g) || []) {
@@ -298,6 +319,28 @@ if (sourcePath) {
       `${missing.length} number(s) in tiers 1-2 not found in the source. Copy them exactly, or add a "derivation" to the item if they were computed; anything else is a fidelity bug:\n    ` +
         missing.slice(0, 25).join("\n    ") + (missing.length > 25 ? `\n    ... ${missing.length - 25} more` : "")
     );
+}
+
+// ---- coverage: source sections that no tier 1-3 claim points to ----
+{
+  const cited = new Set();
+  const walk = (o) => {
+    if (Array.isArray(o)) return o.forEach(walk);
+    if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) {
+      if (k === "refs" || k === "ref") arr(Array.isArray(v) ? v : [v]).forEach((r) => cited.add(typeof r === "string" ? r : r?.id));
+      else walk(v);
+    }
+  };
+  walk({ ...data, source: undefined });
+  const words = (s) => String(s.text || "").split(/\s+/).filter(Boolean).length;
+  // References and acknowledgements are skipped on purpose, so they neither count as gaps nor inflate the total.
+  const boiler = /^(\d+\.?\s*)?(references|bibliography|acknowledge?ments?|tài liệu tham khảo|lời cảm ơn)\b/i;
+  const secs = arr(data.source?.sections).filter((s) => !boiler.test(String(s.title || "").trim()));
+  const total = secs.reduce((n, s) => n + words(s), 0);
+  const gaps = secs.filter((s) => !cited.has(s.id)).map((s) => ({ s, w: words(s) })).sort((a, b) => b.w - a.w);
+  const lost = gaps.reduce((n, x) => n + x.w, 0);
+  if (total && lost / total > 0.25)
+    warns.push(`${gaps.length} of ${secs.length} source sections (${lost} of ${total} words, ${Math.round((100 * lost) / total)}%) are cited nowhere in tiers 1-3, so a reader who stops before tier 4 never meets them: ${gaps.slice(0, 8).map((x) => `${x.s.id} "${x.s.title}" (${x.w})`).join(", ")}. Cover what matters in a group, or leave out only references, acknowledgements, and boilerplate`);
 }
 
 for (const w of warns) console.warn(`WARN   ${w}`);

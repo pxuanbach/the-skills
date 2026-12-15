@@ -14,7 +14,8 @@ Pick the form from the job the content does, not from what looks impressive. Eve
 | Events in order | `timeline` chart | Prose paragraphs with dates buried inside |
 | Many items with several attributes each | Table in a group (search and sort appear above 8 rows) | Several charts |
 | Items compared on the same criteria | Table with one row per item and one column per criterion | Separate paragraphs per item |
-| Steps, recommendations, options | Group with `items` | One long paragraph |
+| Steps, recommendations, options | Group with `items`, each stating its reason | A bare list of names |
+| How a method, rule, or metric works | Group titled as the question, `items` that answer it, an `example` | A list of terms with definitions |
 | An explanation or an argument | `body` text | Bullets that break the reasoning apart |
 | Raw data the reader may want to check or export | `source.tables` (tier 4) | Pasting it into tier 2 |
 | A process, pipeline, or mechanism: things happen in order and one feeds the next | `flow` diagram with `steps` | A numbered list when the order *and* the branching matter |
@@ -42,9 +43,7 @@ Rules of thumb:
 | Cost overview | Search drove most of the 12% cost increase |
 | Incidents | None of the three incidents caused an outage, but Nov 14 hit payments |
 
-**`tldr`:** give the point the text was written to make: the conclusion of a report, what happened in a news story, the result of a paper, what the reader must do in a guide. Include the one or two numbers that carry the conclusion, and the direction (better, worse, on track). Do not describe the report ("This report analyzes...").
-
-**`decision`:** one action, phrased as an instruction, naming the thing to act on. If the text supports no action, leave `decision` out rather than inventing one.
+**`tldr`:** give the point the text was written to make, with the one or two numbers that carry it and the direction (better, worse, on track). Do not describe the text ("This report analyzes...").
 
 **`findings`:** each finding is one sentence that holds without its neighbors. Order them by importance, not by where they appear in the source. Put at most 1 or 2 `inference` findings in tier 1; the rest belong in tier 2 with their evidence.
 
@@ -56,6 +55,22 @@ Rules of thumb:
 
 **`caveats`:** name what is missing and what it affects ("Search numbers for Nov 6 may be low"). Every caveat the source states goes in; add your own when you find a contradiction between sections (`type: "conflict"`).
 
+## Writing tier 3 groups
+
+Tier 3 holds the questions a reader still has after the insights. A group that only names and defines concepts reads as a list of keywords: the reader learns what the words mean and still cannot follow how or why.
+
+- **Title the group as the reader's question:** "How is an error counted, and why does a 409 become one?", not "Error measurement".
+- **Each item states a claim, its reason, and where it leads.** The title is the claim ("Only 5xx responses count as errors"), the text says why ("4xx are mostly client mistakes") and what follows ("so a gateway that rewrites 409 to 500 adds to the error rate"). Say what each step fixes in the one before it.
+- **A threshold or parameter comes with its purpose** ("specificity of at least 95%, so the indicator rarely fires on benign packages"), never as a bare list of numbers.
+- **Definitions belong in `glossary`.** Use an item only to explain a term when the text's argument depends on it.
+- **Add 1 or 2 `examples` when the text describes a process, rule, metric, or formula.** An example follows one concrete case through the rule: the inputs, what the rule does at each point, the result.
+  - Prefer an example the source gives: quote it, set `kind: "fact"`, and add refs.
+  - If the source has none, construct one from the source's own rule and numbers and set `kind: "inference"`. Use numbers from the source, or plain values the text says are hypothetical ("say, 3 requests"). Never present a constructed example as the author's.
+- **Cover what the reader needs to follow the text.** Sections with no ref anywhere in tiers 1 to 3 are invisible to a reader who stops before tier 4; the build lists them. References, acknowledgements, and boilerplate can stay out.
+- A table in a group gets a line on how to read it (which column or row to look at first) in `summary` or an item.
+
+Weak: title "Errors", text "Only 5xx responses." Strong: group "How is an error counted, and why does a 409 become one?" with the rule, its reason, and an example that follows one 409 through the gateway.
+
 ## Confidence
 
 | Level | Use when |
@@ -65,14 +80,3 @@ Rules of thumb:
 | `low` | It is a reasonable reading, but the source gives little direct evidence. Still worth showing, labeled |
 
 When the source itself is uncertain ("estimated", "may"), confidence cannot be higher than the source's.
-
-## Fidelity checklist
-
-Run through this before building:
-
-- Every number in `tldr`, `stats`, `findings`, `insights` appears in the source, or its item has a `derivation`.
-- Units and precision match the source (do not turn "0.82%" into "0.8%" or "about 1%").
-- Every `fact` has at least one ref, and the referenced section actually says it.
-- The source's hedges survive ("estimated", "preliminary", "in this sample").
-- Every section and table of the source is in tier 4.
-- Contradictions you noticed are in `caveats`, not silently resolved.

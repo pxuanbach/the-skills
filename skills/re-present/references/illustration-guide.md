@@ -5,15 +5,15 @@ This guide covers how to decide which key points of a text get a diagram, which 
 ## Contents
 
 1. When a key point deserves a diagram
+1b. Design process: plan, design, build, verify
 2. Choosing the type
 3. Recipes by type
-4. Writing the steps
-5. Examples by kind of document
+4. Writing the steps (4a. Motion vocabulary)
+5. Technical documents (5b. Other kinds of document)
 6. Fidelity rules
-7. Principles behind the design
+7. Principles behind the design (7b. Verify checklist)
 8. Anti-patterns
 9. Content the template cannot draw yet
-10. Extending the template (for skill maintainers)
 
 ## 1. When a key point deserves a diagram
 
@@ -28,9 +28,36 @@ Go through the key points from step 2 of the workflow and ask one question of ea
 | A definition, a list of features, a single result, an opinion | No: write it as text |
 | Numbers compared across items or over time | No: use a chart (`representation-guide.md`) |
 
-Budget: **1 to 3 diagrams per page**, at most one per key point. Put a diagram in tier 1 (top-level `diagram`) only when the gist itself is a mechanism ("how X works"). Otherwise attach it to the insight that explains that point, or to a group in tier 3 for a secondary process.
+Budget: **1 to 3 diagrams per page**, at most one per key point. For a technical document (section 5) the budget is **2 to 5**, still at most one per key point. Put a diagram in tier 1 (top-level `diagram`) only when the gist itself is a mechanism ("how X works"). Otherwise attach it to the insight that explains that point, or to a group in tier 3 for a secondary process.
 
 A diagram costs the reader more attention than a paragraph. It pays off only when seeing where things are and how they connect is the point. If a key point reads clearly as two sentences, leave it as two sentences.
+
+## 1b. Design process: plan, design, build, verify
+
+Motion-design practice (short design-led motion graphics) works in four passes, and a diagram goes better the same way. Do not jump to the JSON.
+
+**Plan: write a one-paragraph brief per diagram before any field.**
+
+| Brief item | Question it answers | Example |
+|---|---|---|
+| Question | What does the reader ask that this diagram answers? | "Why do payment confirmations time out?" |
+| Dominant idea | The one thing the reader must see. A diagram has one; if you have two, make two diagrams | "The gateway waits on a call that has no timeout" |
+| Hero frame | What the finished picture looks like with everything lit | Five boxes, the gateway-to-bank arrow red |
+| Entry point and outcome | Where the eye starts and where it ends | Customer request, then the timeout |
+| Type | By section 2 | `sequence` |
+
+**Design: build the hero frame first, then decide the journey.**
+
+- Lay out the whole picture before you write steps: columns, rows, which parts are grouped (`lanes`), which are special (`store`, `external`). The steps only reveal what the hero frame already contains. A diagram that needs the steps to make sense of the layout has the wrong layout.
+- **Reuse-first.** Pick the closest recipe (section 3 and 5) and adapt it. Do not invent a new arrangement when "client, gateway, services, storage" already fits.
+- **One dominant motif.** Everything neutral except the dominant idea. Give it `tone`, a `pulse`, and a caption that says why it matters. If more than one part carries color, nothing does.
+- **Pattern interrupt, one change at a time.** When two consecutive steps look alike, the reader stops reading. Change one thing between steps: the part that lights, the tone, or the direction of the arrow, not all three.
+- **Value, then meaning.** The part appears first and the caption lands after it (the template delays the caption slightly). Write the caption to explain what the reader just saw, not to name it.
+- **Ground it in the source.** Every part is a real component, party, or status the text names, using the text's own word for it. Put a section ref on every step that rests on one passage.
+
+**Build: JSON only.** Colors, shapes, and motion come from the template. Do not look for a way to add your own styling; ask whether the structure (`shape`, `tone`, `lanes`, `style`) says it.
+
+**Verify: look at the page.** Run `node <skill-dir>/scripts/snapshot.mjs <page.html>` and open the PNGs at both widths (see section 7b).
 
 ## 2. Choosing the type
 
@@ -96,29 +123,53 @@ Two small diagrams of different types beat one diagram that tries to show everyt
 - **`meter`** turns the consequence into a bar against a threshold with a verdict ("Accepted" or "Rejected", "Within budget" or "Over budget"). Use it only when the text has a threshold or decision rule.
 - **`note` is required in practice.** It says whether shading and meter values are the author's numbers or a qualitative illustration; the build warns without one.
 
+## 4a. Motion vocabulary
+
+The template's motion is fixed and reader-paced. You steer it only through structure. A step that shows an edge draws it on, a `tone: "bad"` node nudges once, and `pulse: ["id"]` on a `flow` step swells a part once (at most 2 per step, and a diagram needs few). Settling, caption timing, `weight` thickness, and strip shading follow from `show`, `weight`, and segment weights.
+
+Nothing loops and nothing autoplays, and under reduced motion only the highlight remains. Motion that marks everything marks nothing.
+
 ## 4. Writing the steps
 
 - **One change per step.** If a caption needs "and then", split it.
-- **3 to 6 steps.** Fewer is a picture, not a process. More loses the thread; split into two diagrams.
+- **3 to 8 steps; 3 to 6 reads best.** Fewer is a picture, not a process. Above 8 (the limit `build.mjs` warns at, and the sequence limit in section 3) the reader loses the thread; split into two diagrams.
 - **Captions are 1 or 2 sentences** that say what happens and why. The diagram shows where. Follow `writing-style.md`: plain verbs, the subject doing the action, no "Let's see how".
 - **Captions name what is lit.** The reader should find the highlighted box from the caption's words alone.
 - **The first step is the entry point** (the input, the first message, the normal state). The last is the outcome or the failure.
 - **Refs go on the step** that rests on a specific section, so the reader can check that step.
 - **`title` states what the diagram answers** ("Why payment confirmations time out"), not its type ("Sequence diagram").
+- **Structure carries meaning.** Use `shape`, `style: "dashed"`, `tone`, and `lanes` only where the text distinguishes things that way; a cylinder on every box, or a lane around one node, leaves no signal. The page draws a key for the shapes it uses.
+- **Lanes group, they do not decorate.** Add `lanes` when the text names layers, zones, or owners ("client side", "the payment domain"), labeled in the author's words.
+- **Numbers only for order.** Step badges say "this comes first". For a static map (an architecture overview) use one step that lights the whole system, then one step per path the text describes.
+- **Read order.** Entry at column 0, outcome in the last column, the main path on row 0, and branches (errors, retries, async) below it.
 - **Glossary terms work in captions:** a term in a caption gets its hover tooltip like the rest of the page.
 
-## 5. Examples by kind of document
+## 5. Technical documents
+
+Design docs, architecture write-ups, API and protocol docs, RFCs, runbooks, and incident reports usually describe systems, so most of their key points move. Before writing the JSON, scan the text for these and draw the ones the author describes:
+
+| The text describes... | Draw | How |
+|---|---|---|
+| Data moving between components, services, queues, databases | Data flow: `flow` | `store` nodes for databases, queues, caches, files; `external` nodes for users and third-party systems; plain boxes for processes; edge `label` names the data ("order JSON", "JWT"); `dashed` edges for async or optional paths |
+| A call chain, a protocol, an auth or payment handshake, a request through layers | `sequence` | One actor per service; `dashed` messages for replies; a self-message for "validates" or "retries"; `tone: "bad"` on the timeout or the rejected call |
+| Lifecycle of an object (order, job, connection, deployment): statuses and transitions | State machine: `flow` | One plain node per status (keep `pill` for a check the text describes), edges labeled with the trigger; a back edge for retry or rollback; `tone: "good"` and `"bad"` on terminal states |
+| Layers or components and what depends on what | Architecture: `flow` | One column per layer (client, gateway, services, storage); edges labeled with the protocol; keep it to what the text names |
+| Normal path vs. failure path, old design vs. new design | `compare` | Same components in both states; the changed edges differ in weight or tone |
+| A sample request, config, log line, query | `strip` | Segments are the quoted parts; shade the one that matters |
+| Tables, entities, and their relations (ER) | Not drawable yet | Table of entities and keys, or `flow` with `store` nodes when only the relations matter; say so in the handover |
+
+Pick the diagram kinds that match what the text says, not all of them: a design doc with no database has no data store, and a library reference with no runtime flow may need none. If the document covers several subsystems, give each key point its own small diagram instead of one map of everything. Put the diagram that explains the whole system in tier 1 and the rest next to the insight each one supports. Component names, data names, and status names are copied from the source.
+
+## 5b. Kinds of document the sections above do not cover
 
 | Document | Typical key point that moves | Diagram |
 |---|---|---|
-| Research paper | How the method works; what an attack does to the model | `flow` for the method; `strip` on the paper's own example input |
-| Technical or incident report | Why requests fail; how a fault spread | `sequence` for the call chain with the timeout; `flow` for cause to effect |
 | News article | How an event unfolded; why a system went down | `timeline` chart for the hours; `flow` for the chain of causes |
 | Policy or regulation | How to apply; what changed | `flow` with an approve or reject branch; `compare` for old vs. new rule; `strip` for a worked example in the text |
-| Product or API documentation | Login or payment flow; what a valid request looks like | `sequence` for the protocol; `strip` on a sample request with the required fields shaded |
-| Business report or proposal | How revenue or cost moves; before and after a change | `compare` for the two operating models; charts for the numbers |
 | Meeting notes | Decisions and owners | Usually none. Write it as text; a diagram here is decoration |
 | Opinion or essay | The argument's chain | Rarely. A `flow` of premises to conclusion only when the essay itself argues step by step |
+
+Research papers, technical reports, design docs, API documentation, and business reports follow sections 2 and 5.
 
 ## 6. Fidelity rules
 
@@ -130,30 +181,34 @@ Two small diagrams of different types beat one diagram that tries to show everyt
 
 ## 7. Principles behind the design
 
-The template applies these for you; the JSON you write decides whether they work.
+The template applies research on explanatory animation (Tversky and others; Mayer's multimedia principles; Victor on concrete examples). What that asks of your JSON:
 
-| Principle (source) | What the template does | What you do |
-|---|---|---|
-| Concrete before abstract (Victor, "Up and Down the Ladder of Abstraction"; Alammar's illustrated attention) | Renders `strip` from real text | Use the source's example when it has one; put specifics in `sub` |
-| See the whole first: apprehension (Tversky, Morrison and Betrancourt 2002) | Opens on the full picture with numbered steps; inactive parts fade only partly | Stay within 9 nodes and 5 columns |
-| Words next to the picture: spatial contiguity (Mayer) | Puts the caption in a callout under the active node | Keep captions to 1 or 2 sentences |
-| Cue only what matters: signaling and coherence (Mayer) | One highlight and one short dot run per step | Use `tone` only for the part that is good or bad |
-| The reader sets the pace: segmenting (Mayer) | Nothing autoplays; Play waits long enough to read each caption | Split steps that need more than 2 sentences |
-| Motion matches the process: congruence (Tversky et al.) | Arrows animate in their direction | Point arrows the way things actually flow; change between states only what the text says changes |
+- Use the source's own example when it has one (`strip`), and put specifics in `sub`.
+- Stay within 9 nodes and 5 columns, so the whole picture reads before any step.
+- Keep captions to 1 or 2 sentences, and split a step that needs more.
+- Use `tone` only for the part that is good or bad.
+- Point arrows the way things actually flow, and change between states only what the text says changes.
 
 Research on animation is mixed: animated graphics often teach no better than static ones of equal content, and motion pulls attention to whatever moves. The diagrams here therefore move only to mark the current step, and the reader controls every step.
+
+## 7b. Verify checklist
+
+After `snapshot.mjs`, open the `whole` and a middle and last `step` image at each width and check:
+
+- The first frame (whole picture) tells the structure without any step: boxes are readable and no label overlaps another.
+- The dominant idea is the only colored part by the last step.
+- Text is at least legible at 390 px; nothing is cut off or overflows sideways.
+- The caption callout does not cover the part it explains.
+- Steps read in order with no gap: each caption follows from the one before.
+
+If a check fails, change the JSON (merge nodes, shorten labels, split the diagram) and rebuild. Do not stretch the diagram to fit.
 
 ## 8. Anti-patterns
 
 | Anti-pattern | Why it fails | Do instead |
 |---|---|---|
-| A diagram for every insight | Attention runs out; the important diagram drowns | 1 to 3 per page, for key points that move |
 | Boxes that restate the paragraph above them | The reader learns nothing new from the picture | Show the example, the parties, or the difference between states |
-| Ten nodes in one row | Text shrinks below reading size | Merge stages, or split into two diagrams |
 | Captions that only name the box ("This is the gateway") | The reader can see that; the step explains nothing | Say what happens there and why it matters |
-| Inventing a component to make the flow complete | Breaks fidelity; the reader cannot find it in the source | Leave the gap, and note it in `caveats` if it matters |
-| Precise-looking weights with no source | Reads as measured data | Say "qualitative illustration" in `note`, or use the author's numbers |
-| Red and green on everything | Color stops signaling anything | `tone` only on the good and bad outcomes |
 
 ## 9. Content the template cannot draw yet
 
@@ -161,31 +216,9 @@ Fall back, and say so in your handover if the content would clearly benefit from
 
 | Content | Fallback today |
 |---|---|
+| Entity-relationship model (tables, keys, cardinality) | Table of entities and fields; or `flow` with `store` nodes for the main relations |
 | Hierarchy (org chart, folder tree, taxonomy) | Group `items` with titles per level, or a table |
 | Decision tree deeper than one branch | `flow` for the first decision; the rest as group items |
 | Matrix (many options by many criteria) | Table with search and sort |
-| Cycle or feedback loop | `flow` with a back edge (an arrow to an earlier column), plus a caption that names the loop |
+| Cycle or feedback loop | `flow` with a back edge (an arrow to an earlier column), plus a caption that names the loop. A status lifecycle with a few transitions is a state machine and is drawn directly (section 5) |
 | Map or geography | Table by region; a `bar` chart if there is one measure |
-
-## 10. Extending the template (for skill maintainers)
-
-A new diagram type is a change to the skill, not to a page. Add it in `assets/template.html` and keep these properties, which every existing type has:
-
-- **Declarative.** The page JSON describes content; the template computes layout. Agents do not hand-write SVG or HTML.
-- **Self-contained.** Inline SVG or HTML with CSS transitions and the existing color tokens (`--accent`, `--good`, `--bad`, `--ink-*`), so dark mode, print, and forced colors work without extra code. No libraries and no network.
-- **Frames.** A type converts its JSON into a list of frames `{ caption, refs, on }`; the shared controls (Next, Previous, Play, tabs, arrow keys, the "show as steps" list, print) work from that list.
-- **One motion cue, reader-paced.** No autoplay and no looping animation. Under `prefers-reduced-motion`, no motion at all.
-- **Narrow screens.** No horizontal overflow at 390 px: transpose the grid or wrap.
-- **Text alternative.** The frame captions form the ordered list screen readers get.
-- **Build checks.** Add id resolution, size warnings, and the type's visible text to the number and abbreviation checks in `scripts/build.mjs`.
-- **Documented.** Add the type to `data-schema.md`, to sections 2 and 3 of this guide, and to the Changelog.
-
-Then test it in a browser: light, dark, 390 px wide, reduced motion, and print, with no console errors.
-
-## Sources
-
-- Tversky, Morrison and Betrancourt (2002), "Animation: can it facilitate?" https://hci.stanford.edu/courses/cs448b/papers/Tversky_AnimationFacilitate_IJHCS02.pdf
-- Mayer, "Research-Based Principles for Designing Multimedia Instruction". https://www.unh.edu/teaching-learning-resource-hub/sites/default/files/media/2023-06/itow-research-based-principles-for-designing-multimedia-instruction-mayer.pdf
-- Victor, "Explorable Explanations". https://worrydream.com/ExplorableExplanations/
-- Case, "Explorable explanations: 4 more design patterns". https://blog.ncase.me/explorable-explanations-4-more-design-patterns/
-- Alammar, "The Illustrated GPT-2" (step-by-step attention figures). https://jalammar.github.io/illustrated-gpt2/
