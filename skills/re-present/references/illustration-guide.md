@@ -6,7 +6,7 @@ This guide covers how to decide which key points of a text get a diagram, which 
 
 1. When a key point deserves a diagram
 1b. Design process: plan, design, build, verify
-2. Choosing the type
+2. Choosing the type (2b. Visual grammar: what the reader must see)
 3. Recipes by type
 4. Writing the steps (4a. Motion vocabulary)
 5. Technical documents (5b. Other kinds of document)
@@ -44,7 +44,8 @@ Motion-design practice (short design-led motion graphics) works in four passes, 
 | Dominant idea | The one thing the reader must see. A diagram has one; if you have two, make two diagrams | "The gateway waits on a call that has no timeout" |
 | Hero frame | What the finished picture looks like with everything lit | Five boxes, the gateway-to-bank arrow red |
 | Entry point and outcome | Where the eye starts and where it ends | Customer request, then the timeout |
-| Type | By section 2 | `sequence` |
+| Pattern | Which row of section 2b it follows | Bottleneck |
+| Type | By sections 2 and 2b | `sequence` |
 
 **Design: build the hero frame first, then decide the journey.**
 
@@ -57,7 +58,7 @@ Motion-design practice (short design-led motion graphics) works in four passes, 
 
 **Build: JSON only.** Colors, shapes, and motion come from the template. Do not look for a way to add your own styling; ask whether the structure (`shape`, `tone`, `lanes`, `style`) says it.
 
-**Verify: look at the page.** Run `node <skill-dir>/scripts/snapshot.mjs <page.html>` and open the PNGs at both widths (see section 7b).
+**Verify: look at the page.** Run `node <skill-dir>/scripts/snapshot.mjs <page.html>` and open the PNGs at both widths (see section 7b). It also reports labels that sit on a node or on each other, and a callout that covers the part it explains.
 
 ## 2. Choosing the type
 
@@ -77,6 +78,26 @@ When two types fit, prefer the more concrete one:
 
 Two small diagrams of different types beat one diagram that tries to show everything.
 
+## 2b. Visual grammar: what the reader must see
+
+Understanding the text is not enough to draw it. Before picking a type, name the pattern the key point follows, because each pattern has one way to show it. Use this table instead of inventing a new picture each time.
+
+| The key point is a... | Draw it as | The part that carries the meaning | Fails when |
+|---|---|---|---|
+| Process or pipeline (something passes through stages) | `flow` | Steps that light one stage each; edge `label` names what moves | Two boxes always travel together (merge them) |
+| Interaction (who sends what to whom, in order) | `sequence` | One message per step; `dashed` replies; `tone: "bad"` on the failing call | Messages are really stages of one party (use `flow`) |
+| Cause and effect chain | `flow`, one column per link | Edge `label` is the mechanism ("delays", "doubles"); `tone: "bad"` or `"good"` only on the final effect | Arrows have no label, so "causes" and "comes before" look the same |
+| Bottleneck or saturation (demand piles up at one part while others idle) | `flow` or `compare` with `level` | `level` near 1 on the full part, with its count as text ("10/10"); `pulse` on it; a low `level` on the idle part for contrast | Red or bar length alone says "full"; capacity has no number or unit while the text gives one |
+| Feedback loop, retry, or cycle | `flow` with an edge back to an earlier column | The labeled back edge (drawn under the row); the caption says what goes round and, if the text says so, whether it grows or settles | The back edge has no label, so the reader cannot tell what re-enters |
+| Transformation (before and after, with and without) | `compare`, or `strip` when the text quotes an example | Only the edges, weights, or levels the text says change | Every difference is highlighted, so none stands out |
+| Structure (layers, zones, owners) | `flow` with `lanes` | One step that lights the whole system, then one step per path | A lane holds one node, or lanes stand for things the text does not group |
+| Split or merge (one input fans out, several converge) | `flow` with two or more rows in one column | The node at `row: 0.5` and the edges out of it or into it | Arrows merge before the reader can trace each source |
+| Threshold or limit (a score, a budget, a timeout) | `strip` with `meter`, or `level` against the limit | The bar reaching or crossing the line, with the value as text; at 0.9 or more a gauge turns red | The threshold is invented when the text gives none |
+| Blocked or forbidden route (a rejected request, a denied access, a bypass that is not allowed) | `flow` edge with `blocked: true` | The line stops at a bar short of the node it may not enter; its label says why | The blocked line visibly rejoins the allowed path |
+| Two forces in conflict | `compare` (one state per side) or `tone: "bad"` on the clashing edge | The difference between the states | Color alone tells the sides apart |
+
+Use one pattern per diagram. A second pattern may lend one part (a gauge inside a cause and effect chain); if both need full treatment, draw two diagrams. A pattern not in the table usually means the point is a statement, not a mechanism: write it as text. Do not swap the source's parts for a metaphor (traffic, water pipes). The fidelity rules (section 6) still hold: every node is something the text names.
+
 ## 3. Recipes by type
 
 ### flow
@@ -86,6 +107,26 @@ Two small diagrams of different types beat one diagram that tries to show everyt
 - **Labels:** 2 to 5 words in `label`; a short qualifier in `sub` ("one-time", "no extra call", "p95 1840 ms").
 - **Decisions:** a check node gets `shape: "pill"`; its outcomes get `tone: "good"` and `tone: "bad"`.
 - **Steps:** each lists what it lights in `show`. Edge ids are `"from>to"`. A step usually shows one new node and the arrow into it. Earlier steps stay visible.
+- **Blocked routes stop short.** `blocked: true` on an edge ends the line at a red bar before the target, for a request that is rejected, an access that is denied, or a path that is not allowed. Label it with the reason ("queue full", "no token").
+- **Loops and skips are routed for you.** An edge to an earlier column (retry, rollback, a reply, a feedback loop) is drawn under the row; an edge that jumps over a node is drawn above it; either takes the other side when a node is in the way. Keep the main path on row 0, so these arcs have room.
+- **Gauges show how full something is.** `level: { "pool": 1 }` on a step draws a bar in that node, and `level: { "pool": { "value": 1, "text": "10/10" } }` also prints the value beside it (8 characters at most, copied or computed from the text: a count, a capacity, "1840 ms"). Give the text whenever the source has the number, because a bar alone is read as color and length. A node keeps its level until a later step changes it. Use it for load, queue length, pool or quota in use, or time waited against a timeout. At most 3 gauged nodes per diagram; one full and one idle is the strongest contrast. Say in `note` where the values come from, and say in the caption what the gauge shows, because screen readers and the step list get the caption, not the bar.
+
+Bottleneck with gauges (from a text that says requests wait on a full connection pool while CPU and RAM stay free):
+
+```json
+{ "type": "flow", "title": "Why requests wait while CPU and RAM are free", "kind": "fact", "refs": ["s2"],
+  "note": "The pool count is from the text; the other gauges are a qualitative illustration.",
+  "nodes": [
+    { "id": "app", "label": "App server", "sub": "request queue", "col": 0, "row": 0 },
+    { "id": "cpu", "label": "CPU and RAM", "col": 0, "row": 1 },
+    { "id": "pool", "label": "Connection pool", "sub": "10 connections", "col": 1, "row": 0, "tone": "bad" },
+    { "id": "db", "label": "Database", "col": 2, "row": 0, "shape": "store" } ],
+  "edges": [ { "from": "app", "to": "pool" }, { "from": "pool", "to": "db", "label": "queries" }, { "from": "app", "to": "cpu", "style": "dashed" } ],
+  "steps": [
+    { "caption": "Each request needs one of the 10 database connections.", "show": ["app", "app>pool", "pool", "pool>db", "db"], "level": { "pool": 0.5 } },
+    { "caption": "When all 10 are taken, new requests queue in the app server.", "show": ["pool"], "pulse": ["pool"], "level": { "pool": { "value": 1, "text": "10/10" }, "app": 0.9 } },
+    { "caption": "CPU and RAM stay mostly idle, because the requests are waiting, not computing.", "show": ["app>cpu", "cpu"], "level": { "cpu": 0.3 } } ] }
+```
 
 ```json
 { "type": "flow", "title": "How a refund request is handled", "kind": "fact", "refs": ["s4"],
@@ -125,9 +166,21 @@ Two small diagrams of different types beat one diagram that tries to show everyt
 
 ## 4a. Motion vocabulary
 
-The template's motion is fixed and reader-paced. You steer it only through structure. A step that shows an edge draws it on, a `tone: "bad"` node nudges once, and `pulse: ["id"]` on a `flow` step swells a part once (at most 2 per step, and a diagram needs few). Settling, caption timing, `weight` thickness, and strip shading follow from `show`, `weight`, and segment weights.
+The template's motion is fixed and reader-paced. You steer it only through structure, and every motion has one meaning:
 
-Nothing loops and nothing autoplays, and under reduced motion only the highlight remains. Motion that marks everything marks nothing.
+| Motion | Means | You trigger it with |
+|---|---|---|
+| An arrow draws on and a dot runs along it once | Something moves from A to B (data, a request, money, a decision) | The edge id in a step's `show` |
+| A node settles in | A part joins the story | The node id in `show` |
+| A part swells once | Look here: the bottleneck, the bypassed check | `pulse` (at most 2 per step) |
+| A node turns red as it appears | Warning: it fails, rejects, or times out; the label or `sub` says which ("Timeout", "503"), because color alone is not read | `tone: "bad"` on the node, shown in a step |
+| A line ends at a bar | The route is blocked: rejected, denied, not allowed | `blocked: true` on the edge |
+| A gauge fills or empties | Load or queue grows or drains; a limit is reached | `level` on a step or state |
+| A line thickens or thins | More or less flows this way | `weight` in a `compare` state |
+| Parts fade | Not active yet, or no longer in play | Leave them out of `show`, or out of a state's `edges` |
+| An arrow curves back under the row | Return, retry, or feedback | An edge to an earlier column |
+
+Not supported on purpose: shaking, bouncing, and glow (they signal urgency without saying what is wrong), continuous particle streams and looping motion (they pull the eye away from the caption, and the research in section 7 finds no gain), camera zoom (a diagram small enough to read whole needs none; split it instead), and video. Nothing loops and nothing autoplays, and under reduced motion only the highlight remains. Motion that marks everything marks nothing.
 
 ## 4. Writing the steps
 
@@ -193,10 +246,13 @@ Research on animation is mixed: animated graphics often teach no better than sta
 
 ## 7b. Verify checklist
 
-After `snapshot.mjs`, open the `whole` and a middle and last `step` image at each width and check:
+After `snapshot.mjs`, fix every collision it reports (labels on nodes or on each other, arrows passing behind a node they do not join, a callout over the part it explains), then open the `whole` and a middle and last `step` image at each width and check:
 
 - The first frame (whole picture) tells the structure without any step: boxes are readable and no label overlaps another.
 - The dominant idea is the only colored part by the last step.
+- Each gauge reads at a glance: the full part and the idle part are clearly different, and a gauge whose number the text gives prints it.
+- No meaning rests on color alone: every red or green part also has a word for its state in its label, `sub`, or caption.
+- Remove test: could a node go, or two merge, or an arrow go because the layout already says it? If yes, do it. The diagram is done when nothing can be removed.
 - Text is at least legible at 390 px; nothing is cut off or overflows sideways.
 - The caption callout does not cover the part it explains.
 - Steps read in order with no gap: each caption follows from the one before.
@@ -220,5 +276,4 @@ Fall back, and say so in your handover if the content would clearly benefit from
 | Hierarchy (org chart, folder tree, taxonomy) | Group `items` with titles per level, or a table |
 | Decision tree deeper than one branch | `flow` for the first decision; the rest as group items |
 | Matrix (many options by many criteria) | Table with search and sort |
-| Cycle or feedback loop | `flow` with a back edge (an arrow to an earlier column), plus a caption that names the loop. A status lifecycle with a few transitions is a state machine and is drawn directly (section 5) |
 | Map or geography | Table by region; a `bar` chart if there is one measure |

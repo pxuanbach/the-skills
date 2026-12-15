@@ -182,22 +182,27 @@ main { min-width: 0; }
 .dg .key text { fill: var(--ink-2); font-size: 12px; }
 .dg .key path, .dg .key rect, .dg .key line { fill: var(--surface-2); stroke: var(--ink-3); stroke-width: 1.5; }
 .dg .n { transform-box: fill-box; transform-origin: center; }
-.dg .n.pop { animation: dg-pop 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.25); }
-.dg .n.tone-bad.pop { animation: dg-nudge 0.4s ease-out; }
-.dg .e.draw .line { stroke-dasharray: 1; animation: dg-draw 0.7s ease-out; }
-.dg .n.beat { animation: dg-beat 0.8s ease-in-out; }
+.dg .n.pop { animation: dg-pop 0.36s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.dg .e.draw .line { stroke-dasharray: 1; animation: dg-draw 0.6s ease-out; }
+.dg .n.beat { animation: dg-beat 0.6s ease-in-out; }
 .dg-cap.land { animation: dg-land 0.35s ease-out 0.18s backwards; }
-@keyframes dg-beat { 35% { transform: scale(1.07); } 70% { transform: scale(0.99); } }
+@keyframes dg-beat { 45% { transform: scale(1.06); } }
 @keyframes dg-land { from { opacity: 0; } }
 @keyframes dg-pop { from { transform: scale(0.93); } to { transform: scale(1); } }
-@keyframes dg-nudge { 20% { transform: translateX(-4px); } 50% { transform: translateX(3px); } 80% { transform: translateX(-1px); } }
 @keyframes dg-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .dg .n.tone-good rect, .dg .n.tone-good path.shp { stroke: var(--good); }
 .dg .n.tone-bad rect, .dg .n.tone-bad path.shp { stroke: var(--bad); }
 .dg .n.tone-muted rect { stroke-dasharray: 4 3; }
+.dg .e.tone-bad .stop { stroke: var(--bad); }
 .dg .n.on rect, .dg .n.on path.shp { fill: var(--accent-wash); stroke: var(--accent); stroke-width: 2.5; }
 .dg .n.tone-bad.on rect, .dg .n.tone-bad.on path.shp { fill: color-mix(in srgb, var(--bad) 14%, var(--surface)); stroke: var(--bad); }
 .dg .n.tone-good.on rect, .dg .n.tone-good.on path.shp { fill: color-mix(in srgb, var(--good) 14%, var(--surface)); stroke: var(--good); }
+.dg .n .gt { fill: var(--rule); stroke: none; opacity: 0.55; }
+.dg .n .gf { fill: var(--accent); stroke: none; transform-box: fill-box; transform-origin: left center; transform: scaleX(0); transition: transform 0.6s ease, fill 0.35s; }
+.dg .n.tone-bad .gf, .dg .n.full .gf { fill: var(--bad); }
+.dg .n.tone-good .gf { fill: var(--good); }
+.dg .n .gv { fill: var(--ink-2); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dg .e .stop { fill: none; stroke: var(--bad); stroke-width: 3; stroke-linecap: round; }
 .dg .life { stroke: var(--rule); stroke-width: 1.25; stroke-dasharray: 3 4; }
 .dg .e .line { fill: none; stroke: var(--ink-3); stroke-width: 1.75; transition: stroke-width 0.6s ease, stroke 0.35s; }
 .dg .e .head { fill: var(--ink-3); transition: fill 0.35s; }
@@ -429,7 +434,7 @@ footer.doc-foot { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var
 @media (forced-colors: active) {
   .bars-h .bar, .share-bar span { forced-color-adjust: none; border: 1px solid CanvasText; }
   .claim { border-left-color: CanvasText; }
-  .dg .n rect, .dg .n path.shp, .dg .e .line { stroke: CanvasText; } .dg .e .head { fill: CanvasText; } .dg .n.on rect, .dg .e.on .line { stroke: Highlight; }
+  .dg .n rect, .dg .n path.shp, .dg .e .line { stroke: CanvasText; } .dg .n .gt { fill: Canvas; stroke: CanvasText; stroke-width: 1; opacity: 1; } .dg .n .gf { fill: Highlight; } .dg .e .head { fill: CanvasText; } .dg .n.on rect, .dg .e.on .line { stroke: Highlight; }
 }
 </style>
 </head>
@@ -797,7 +802,127 @@ footer.doc-foot { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var
       "s7"
      ]
     }
-   ]
+   ],
+   "diagram": {
+    "type": "flow",
+    "title": "Khuyến nghị 1: ứng dụng không còn phải chờ cổng thanh toán",
+    "kind": "inference",
+    "refs": [
+     "s4",
+     "s7"
+    ],
+    "note": "Thanh mức trong ô POST /payment/confirm là thời gian ứng dụng phải chờ. Ở bước 1 nó là 1840/2000 ms theo báo cáo; ở các bước sau là minh họa định tính, vì báo cáo chưa đo thiết kế mới.",
+    "nodes": [
+     {
+      "id": "app",
+      "label": "Ứng dụng",
+      "col": 0,
+      "row": 0,
+      "shape": "external"
+     },
+     {
+      "id": "confirm",
+      "label": "POST /payment/confirm",
+      "sub": "ứng dụng chờ",
+      "col": 1,
+      "row": 0
+     },
+     {
+      "id": "pay",
+      "label": "Cổng thanh toán",
+      "col": 2,
+      "row": 0,
+      "shape": "external"
+     },
+     {
+      "id": "hook",
+      "label": "Xác nhận qua webhook",
+      "sub": "retry có giới hạn",
+      "col": 3,
+      "row": 0,
+      "tone": "good"
+     }
+    ],
+    "edges": [
+     {
+      "from": "app",
+      "to": "confirm",
+      "label": "xác nhận"
+     },
+     {
+      "from": "confirm",
+      "to": "app",
+      "label": "kết quả tạm",
+      "style": "dashed"
+     },
+     {
+      "from": "confirm",
+      "to": "pay",
+      "label": "gọi bất đồng bộ",
+      "style": "dashed"
+     },
+     {
+      "from": "pay",
+      "to": "hook",
+      "label": "kết quả"
+     }
+    ],
+    "steps": [
+     {
+      "caption": "Hiện nay ứng dụng chờ trong lúc gateway gọi cổng thanh toán: p95 là 1840 ms, sát timeout 2000 ms.",
+      "show": [
+       "app",
+       "app>confirm",
+       "confirm"
+      ],
+      "pulse": [
+       "confirm"
+      ],
+      "level": {
+       "confirm": {
+        "value": 0.92,
+        "text": "1840 ms"
+       }
+      },
+      "refs": [
+       "s3",
+       "s4"
+      ]
+     },
+     {
+      "caption": "Theo khuyến nghị, endpoint trả kết quả tạm ngay, nên ứng dụng không còn chờ cổng thanh toán.",
+      "show": [
+       "confirm>app"
+      ],
+      "level": {
+       "confirm": 0.1
+      },
+      "refs": [
+       "s7"
+      ]
+     },
+     {
+      "caption": "Lời gọi tới cổng thanh toán chạy bất đồng bộ, tách khỏi request của người dùng.",
+      "show": [
+       "confirm>pay",
+       "pay"
+      ],
+      "refs": [
+       "s7"
+      ]
+     },
+     {
+      "caption": "Kết quả cuối về qua webhook, kèm retry có giới hạn khi lời gọi thất bại.",
+      "show": [
+       "pay>hook",
+       "hook"
+      ],
+      "refs": [
+       "s7"
+      ]
+     }
+    ]
+   }
   },
   {
    "id": "incidents",
@@ -1742,8 +1867,9 @@ footer.doc-foot { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var
 
   /* graph layout from the author's grid: col (left to right), row (top to bottom); vertical swaps them on narrow screens */
   function badge(x, y, n) { return sv("g", { class: "bd" }, [sv("circle", { cx: x, cy: y, r: 10 }), sv("text", { x: x, y: y + 3.8, "text-anchor": "middle" }, [String(n)])]); }
-  function drawGraph(d, vertical, edges, badges) {
+  function drawGraph(d, vertical, edges, badges, gauged) {
     var nodes = d.nodes || [];
+    gauged = gauged || {};
     /* the gap between layers fits the longest edge label, so labels never sit under a node */
     var longest = edges.reduce(function (m, e) { return Math.max(m, String(e.label || "").length); }, 0);
     var nw = vertical ? 176 : 136, gapX = Math.max(48, Math.min(124, longest * 6.9 + 22));
@@ -1751,20 +1877,48 @@ footer.doc-foot { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var
     var pos = {}, maxH = 0;
     nodes.forEach(function (n, i) {
       var lines = wrapText(n.label, maxc), sub = n.sub ? wrapText(n.sub, maxc + 3) : [];
-      var hgt = Math.max(48, 22 + lines.length * 17 + sub.length * 15) + (n.shape === "store" ? 12 : 0);
+      var hgt = Math.max(48, 22 + lines.length * 17 + sub.length * 15) + (n.shape === "store" ? 12 : 0) + (gauged[n.id] ? 14 : 0);
       maxH = Math.max(maxH, hgt);
       pos[n.id] = { col: n.col != null ? n.col : i, row: n.row || 0, lines: lines, sub: sub, h: hgt, n: n };
     });
+    /* detours: an arrow back to an earlier layer (a loop, a retry) or one that skips a node in its way
+       goes around the band of nodes instead of through it: back arrows under it (right of it when vertical),
+       skips over it (left of it when vertical), stacked when there are several */
+    var route = {}, nOver = 0, nUnder = 0, overLab = 0, underLab = 0, detours = [];
+    edges.forEach(function (e) {
+      var a = pos[e.from], b = pos[e.to]; if (!a || !b || a.col === b.col) return;
+      var lo = Math.min(a.row, b.row) - 0.6, hi = Math.max(a.row, b.row) + 0.6, c0 = Math.min(a.col, b.col), c1 = Math.max(a.col, b.col);
+      var blocked = nodes.some(function (n) { var p = pos[n.id]; return p.col > c0 && p.col < c1 && p.row >= lo && p.row <= hi; });
+      if (b.col >= a.col && !blocked) return;
+      /* back edges prefer the side under the row, skips the side over it; switch when a node in the span sits on the preferred side */
+      var span = nodes.filter(function (n) { var p = pos[n.id]; return n.id !== e.from && n.id !== e.to && p.col >= c0 && p.col <= c1; });
+      var belowTaken = span.some(function (n) { return pos[n.id].row > Math.max(a.row, b.row); }), aboveTaken = span.some(function (n) { return pos[n.id].row < Math.min(a.row, b.row); });
+      var side = b.col < a.col ? (belowTaken && !aboveTaken ? "over" : "under") : (aboveTaken && !belowTaken ? "under" : "over");
+      detours.push({ e: e, side: side, span: c1 - c0 });
+    });
+    /* nest them: the shortest arc takes the track nearest the nodes, so arcs on one side never cross */
+    detours.sort(function (x, y) { return x.span - y.span; }).forEach(function (t) {
+      var len = String(t.e.label || "").length;
+      if (t.side === "under") { route[eid(t.e)] = { side: "under", k: nUnder++ }; underLab = Math.max(underLab, len); }
+      else { route[eid(t.e)] = { side: "over", k: nOver++ }; overLab = Math.max(overLab, len); }
+    });
+    var DT = 30, DS = 24; /* first detour track sits DT from the nodes, each next one DS further out */
+    var overSpace = nOver ? DT + (nOver - 1) * DS + (vertical ? overLab * 6.9 + 10 : 18) : 0;
+    var underSpace = nUnder ? DT + (nUnder - 1) * DS + (vertical ? underLab * 6.9 + 10 : 18) : 0;
     var cols = 0, rows = 0;
-    Object.keys(pos).forEach(function (k) { var p = pos[k]; var a = vertical ? p.row : p.col, b = vertical ? p.col : p.row; cols = Math.max(cols, a); rows = Math.max(rows, b); p.cx = pad + a * CW + nw / 2; p.cy = pad + 10 + b * CH + maxH / 2; });
+    var offX = vertical ? overSpace : 0, offY = vertical ? 0 : overSpace;
+    Object.keys(pos).forEach(function (k) { var p = pos[k]; var a = vertical ? p.row : p.col, b = vertical ? p.col : p.row; cols = Math.max(cols, a); rows = Math.max(rows, b); p.cx = offX + pad + a * CW + nw / 2; p.cy = offY + pad + 10 + b * CH + maxH / 2; });
     var lanes = d.lanes || [], laneTop = lanes.length ? 20 : 0;
     Object.keys(pos).forEach(function (k) { pos[k].cy += laneTop; });
     var used = { store: nodes.some(function (n) { return n.shape === "store"; }), ext: nodes.some(function (n) { return n.shape === "external"; }), async: edges.some(function (e) { return e.style === "dashed"; }) };
     var keyItems = [used.store && ["store", L.dgKeyStore], used.ext && ["ext", L.dgKeyExt], used.async && ["async", L.dgKeyAsync]].filter(Boolean);
     var keyH = keyItems.length ? 30 : 0;
-    var W = pad * 2 + cols * CW + nw, H = pad * 2 + 20 + laneTop + rows * CH + maxH + keyH;
+    var W = pad * 2 + cols * CW + nw + (vertical ? overSpace + underSpace : 0), H = pad * 2 + 20 + laneTop + rows * CH + maxH + keyH + (vertical ? 0 : overSpace + underSpace);
     var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": d.title || "" });
     svg.style.maxWidth = W * 1.15 + "px";
+    /* the band edges the detours run outside of */
+    var bandMin = Infinity, bandMax = -Infinity;
+    Object.keys(pos).forEach(function (k) { var p = pos[k]; if (vertical) { bandMin = Math.min(bandMin, p.cx - nw / 2); bandMax = Math.max(bandMax, p.cx + nw / 2); } else { bandMin = Math.min(bandMin, p.cy - p.h / 2); bandMax = Math.max(bandMax, p.cy + p.h / 2); } });
     /* lanes: named bands behind a run of layers (client, services, storage), so position carries meaning */
     lanes.forEach(function (ln) {
       var c0 = ln.from || 0, c1 = ln.to == null ? c0 : ln.to, g = sv("g", { class: "lane" });
@@ -1779,39 +1933,82 @@ footer.doc-foot { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var
       }
       svg.appendChild(g);
     });
-    var eLayer = sv("g"), nLayer = sv("g");
+    var eLayer = sv("g"), nLayer = sv("g"), placed = [];
+    /* routed labels: estimated boxes, moved along the track until they clear the ones already placed */
+    function clear(lt, len) {
+      var x = +lt.getAttribute("x"), y = +lt.getAttribute("y"), w = len * 6.9, an = lt.getAttribute("text-anchor");
+      var box = function () { var l = an === "end" ? x - w : an === "middle" ? x - w / 2 : x; return { l: l, r: l + w, t: y - 12, b: y + 3 }; };
+      for (var tries = 0; tries < 6 && placed.some(function (q) { var m = box(); return m.l < q.r && q.l < m.r && m.t < q.b && q.t < m.b; }); tries++) { if (vertical) y += 15; else x += (an === "start" ? 1 : -1) * 12; }
+      lt.setAttribute("x", x); lt.setAttribute("y", y); placed.push(box());
+    }
     edges.forEach(function (e) {
       var a = pos[e.from], b = pos[e.to]; if (!a || !b) return;
-      var dx = b.cx - a.cx, dy = b.cy - a.cy, p0, p3, c1, c2;
-      /* route along the layout direction whenever the two nodes sit in different layers */
-      /* layers are columns (x on wide screens, y when vertical) */
-      var crossLayer = a.col !== b.col, alongX = vertical ? !crossLayer : crossLayer;
-      if (alongX) {
-        var sx = dx >= 0 ? 1 : -1;
-        p0 = [a.cx + sx * nw / 2, a.cy]; p3 = [b.cx - sx * (nw / 2 + 2), b.cy];
-        var mx = (p0[0] + p3[0]) / 2; c1 = [mx, p0[1]]; c2 = [mx, p3[1]];
+      var dx = b.cx - a.cx, dy = b.cy - a.cy, p0, p3, c1, c2, rt = route[eid(e)];
+      if (rt) {
+        /* leave and enter on the face toward the track, a little off-center toward each other */
+        var out = rt.side === "under" ? 1 : -1, depth = DT + rt.k * DS;
+        if (!vertical) {
+          var dir = dx >= 0 ? 1 : -1, ty = (out > 0 ? bandMax : bandMin) + out * depth;
+          p0 = [a.cx + dir * nw * 0.22, a.cy + out * a.h / 2]; p3 = [b.cx - dir * nw * 0.22, b.cy + out * (b.h / 2 + 2)];
+          c1 = [p0[0], p0[1] + (ty - p0[1]) * 1.33]; c2 = [p3[0], p3[1] + (ty - p3[1]) * 1.33];
+        } else {
+          var dirY = dy >= 0 ? 1 : -1, tx = (out > 0 ? bandMax : bandMin) + out * depth;
+          p0 = [a.cx + out * nw / 2, a.cy + dirY * a.h * 0.2]; p3 = [b.cx + out * (nw / 2 + 2), b.cy - dirY * b.h * 0.2];
+          c1 = [p0[0] + (tx - p0[0]) * 1.33, p0[1]]; c2 = [p3[0] + (tx - p3[0]) * 1.33, p3[1]];
+        }
       } else {
-        var sy = dy >= 0 ? 1 : -1;
-        p0 = [a.cx, a.cy + sy * a.h / 2]; p3 = [b.cx, b.cy - sy * (b.h / 2 + 2)];
-        var my = (p0[1] + p3[1]) / 2; c1 = [p0[0], my]; c2 = [p3[0], my];
+        /* route along the layout direction whenever the two nodes sit in different layers */
+        /* layers are columns (x on wide screens, y when vertical) */
+        var crossLayer = a.col !== b.col, alongX = vertical ? !crossLayer : crossLayer;
+        if (alongX) {
+          var sx = dx >= 0 ? 1 : -1;
+          p0 = [a.cx + sx * nw / 2, a.cy]; p3 = [b.cx - sx * (nw / 2 + 2), b.cy];
+          var mx = (p0[0] + p3[0]) / 2; c1 = [mx, p0[1]]; c2 = [mx, p3[1]];
+        } else {
+          var sy = dy >= 0 ? 1 : -1;
+          p0 = [a.cx, a.cy + sy * a.h / 2]; p3 = [b.cx, b.cy - sy * (b.h / 2 + 2)];
+          var my = (p0[1] + p3[1]) / 2; c1 = [p0[0], my]; c2 = [p3[0], my];
+        }
       }
+      var head;
+      if (e.blocked) {
+        /* a forbidden or rejected route: the line stops short of the node at a bar, it never enters */
+        var bx = p3[0] - c2[0], by = p3[1] - c2[1], bl = Math.sqrt(bx * bx + by * by) || 1; bx /= bl; by /= bl;
+        p3 = [p3[0] - bx * 12, p3[1] - by * 12]; c2 = [c2[0] - bx * 12, c2[1] - by * 12];
+        head = sv("path", { class: "stop", d: "M" + (p3[0] + by * 8) + "," + (p3[1] - bx * 8) + " L" + (p3[0] - by * 8) + "," + (p3[1] + bx * 8) });
+      } else head = arrowHead(c2, p3);
       var path = "M" + p0.join(",") + " C" + c1.join(",") + " " + c2.join(",") + " " + p3.join(",");
-      var eg = edgeGroup(eid(e), path, arrowHead(c2, p3), e.label, bez(p0, c1, c2, p3, 0.5), e.tone, e.style === "dashed");
-      if (!alongX) { var lt = eg.querySelector(".el"), mp = bez(p0, c1, c2, p3, 0.5); lt.setAttribute("x", mp[0] + 9); lt.setAttribute("y", mp[1] + 4); lt.setAttribute("text-anchor", "start"); }
+      var mp = bez(p0, c1, c2, p3, 0.5);
+      var eg = edgeGroup(eid(e), path, head, e.label, mp, e.tone || (e.blocked ? "bad" : null), e.style === "dashed");
+      var lt = eg.querySelector(".el");
+      if (rt && !vertical) { lt.setAttribute("y", rt.side === "under" ? mp[1] + 16 : mp[1] - 7); }
+      else if (rt && vertical) { var o = rt.side === "under" ? 1 : -1; lt.setAttribute("x", mp[0] + o * 7); lt.setAttribute("y", mp[1] + 4); lt.setAttribute("text-anchor", o > 0 ? "start" : "end"); }
+      if (rt && e.label) clear(lt, String(e.label).length);
+      else if (!(vertical ? a.col === b.col : a.col !== b.col)) { lt.setAttribute("x", mp[0] + 9); lt.setAttribute("y", mp[1] + 4); lt.setAttribute("text-anchor", "start"); }
       eLayer.appendChild(eg);
     });
     nodes.forEach(function (n) {
       var p = pos[n.id], g = sv("g", { class: "n" + (n.tone ? " tone-" + n.tone : "") + (n.shape === "store" ? " store" : "") + (n.shape === "external" ? " ext" : ""), "data-id": n.id });
-      var x = p.cx - nw / 2, y = p.cy - p.h / 2;
+      var x = p.cx - nw / 2, y = p.cy - p.h / 2, gh = gauged[n.id] ? 14 : 0;
       if (n.shape === "store") {
         /* data store: a cylinder */
         var ry = 7, r = x + nw, b = y + p.h;
         g.appendChild(sv("path", { class: "shp", d: "M" + x + "," + (y + ry) + " A" + nw / 2 + "," + ry + " 0 0 1 " + r + "," + (y + ry) + " L" + r + "," + (b - ry) + " A" + nw / 2 + "," + ry + " 0 0 1 " + x + "," + (b - ry) + " Z" }));
         g.appendChild(sv("path", { class: "deco", d: "M" + x + "," + (y + ry) + " A" + nw / 2 + "," + ry + " 0 0 0 " + r + "," + (y + ry) }));
       } else g.appendChild(sv("rect", { x: x, y: y, width: nw, height: p.h, rx: n.shape === "pill" ? p.h / 2 : n.shape === "external" ? 2 : 8 }));
-      var top = p.cy - ((p.lines.length - 1) * 17 + p.sub.length * 15) / 2 + 5;
+      var top = p.cy - gh / 2 - ((p.lines.length - 1) * 17 + p.sub.length * 15) / 2 + 5;
       g.appendChild(textLines(p.lines, p.cx, top, 17, "nl"));
       if (p.sub.length) g.appendChild(textLines(p.sub, p.cx, top + p.lines.length * 17, 15, "ns"));
+      /* gauge: how full this part is (load, queue, pool in use); set per step with level */
+      if (gh) {
+        var gx = x + (n.shape === "pill" ? 22 : 14), gw = nw - (n.shape === "pill" ? 44 : 28) - (gauged[n.id].text ? 50 : 0), gy = y + p.h - (n.shape === "store" ? 19 : 14);
+        /* the value as text (count, capacity, time), so fullness never rests on color or length alone */
+        if (gauged[n.id].text) g.appendChild(sv("text", { class: "gv", x: gx + gw + 46, y: gy + 6, "text-anchor": "end" }, [""]));
+        /* paths, not rects, so the node's own rect styles never reach the bar */
+        var bar = "M" + (gx + 3) + "," + gy + " h" + (gw - 6) + " a3,3 0 0 1 0,6 h" + (6 - gw) + " a3,3 0 0 1 0,-6 z";
+        g.appendChild(sv("path", { class: "gt", d: bar }));
+        g.appendChild(sv("path", { class: "gf", d: bar }));
+      }
       if (badges && badges[n.id]) g.appendChild(badge(x + 3, y + 3, badges[n.id]));
       nLayer.appendChild(g);
     });
@@ -1884,20 +2081,29 @@ footer.doc-foot { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var
   function diagram(d) {
     if (!d || !/^(flow|sequence|compare|strip)$/.test(d.type)) return null;
     var frames = [], allEdges = d.edges || [];
-    if (d.type === "flow") (d.steps || []).forEach(function (st) { frames.push({ caption: st.caption, refs: st.refs, on: st.show || [], pulse: st.pulse || [] }); });
+    if (d.type === "flow") (d.steps || []).forEach(function (st) { frames.push({ caption: st.caption, refs: st.refs, on: st.show || [], pulse: st.pulse || [], level: st.level }); });
     if (d.type === "sequence") (d.messages || []).forEach(function (m, j) { frames.push({ caption: m.note || m.label, refs: m.refs, on: [m.id || "m" + j, m.from, m.to] }); });
     if (d.type === "compare") {
       var seen = {}; allEdges = [];
       (d.states || []).forEach(function (st) {
         var map = {};
         (st.edges || []).forEach(function (e) { var k = eid(e); map[k] = e; if (!seen[k]) { seen[k] = 1; allEdges.push(e); } });
-        frames.push({ label: st.label, caption: st.caption, refs: st.refs, on: st.highlight || [], edges: map });
+        frames.push({ label: st.label, caption: st.caption, refs: st.refs, on: st.highlight || [], edges: map, level: st.level });
       });
     }
     if (d.type === "strip") (d.states || []).forEach(function (st) { frames.push({ label: st.label, caption: st.caption, refs: st.refs, on: [], weights: st.weights || {}, tone: st.tone, meter: st.meter }); });
     var tabbed = d.type === "compare" || d.type === "strip";
     var badges = {};
     if (d.type === "flow") { var ids = {}; (d.nodes || []).forEach(function (n) { ids[n.id] = 1; }); frames.forEach(function (f, i) { var first = f.on.filter(function (x) { return ids[x] && !badges[x]; })[0]; if (first) badges[first] = i + 1; }); }
+    /* gauges: nodes that some step gives a level (0 to 1) */
+    function lvNum(v) { return typeof v === "number" ? v : v && typeof v.value === "number" ? v.value : null; }
+    var gauged = {}; frames.forEach(function (f) { Object.keys(f.level || {}).forEach(function (k) { gauged[k] = gauged[k] || { text: false }; if (f.level[k] && f.level[k].text) gauged[k].text = true; }); });
+    function levels() {
+      /* flow: the latest level each node was given up to this step; the overview shows the finished picture. compare: the state's own */
+      var out = {}, upto = d.type === "flow" ? (cur < 0 ? frames.length - 1 : cur) : cur;
+      for (var i = d.type === "flow" ? 0 : cur; i <= upto && i >= 0; i++) for (var k in (frames[i].level || {})) out[k] = frames[i].level[k];
+      return out;
+    }
     var holder = h("div", { class: "dg-canvas" }), vertical = null, svg = null;
     function render() {
       var wide = holder.clientWidth || 640;
@@ -1905,7 +2111,7 @@ footer.doc-foot { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var
       var v = (d.type === "flow" || d.type === "compare") && cols > rows && wide < (cols + 1) * 150;
       if (v === vertical && svg) { apply(); return; }
       vertical = v; holder.innerHTML = "";
-      svg = d.type === "sequence" ? drawSequence(d) : d.type === "strip" ? drawStrip(d) : drawGraph(d, v, allEdges, badges);
+      svg = d.type === "sequence" ? drawSequence(d) : d.type === "strip" ? drawStrip(d) : drawGraph(d, v, allEdges, badges, gauged);
       holder.appendChild(svg);
       leader = h("div", { class: "dg-leader", "aria-hidden": "true", hidden: true }); holder.appendChild(leader);
       apply();
@@ -1938,7 +2144,13 @@ footer.doc-foot { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var
           mt.querySelector(".m-verdict").textContent = pass ? (d.meter.pass || "") : (d.meter.fail || "");
         }
       }
-      var nowOn = {};
+      var nowOn = {}, lv = levels();
+      if (svg.querySelectorAll) Array.prototype.forEach.call(svg.querySelectorAll(".n .gf"), function (el) {
+        var id = el.parentNode.getAttribute("data-id"), raw = lv[id], v = lvNum(raw), tx = el.parentNode.querySelector(".gv");
+        el.style.transform = "scaleX(" + (v == null ? 0 : Math.max(0, Math.min(1, v))) + ")";
+        el.parentNode.classList.toggle("full", v != null && v >= 0.9);
+        if (tx) tx.textContent = (raw && raw.text) || "";
+      });
       Array.prototype.forEach.call(svg.querySelectorAll ? svg.querySelectorAll("[data-id]") : [], function (el) {
         var id = el.getAttribute("data-id"), isEdge = el.classList.contains("e");
         if (d.type === "strip") return;
@@ -1986,7 +2198,7 @@ footer.doc-foot { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var
         /* anchor on the lowest node of the step, so the leader line does not cross another node */
         var rowOf = {}; (d.nodes || []).forEach(function (n) { rowOf[n.id] = n.row || 0; });
         nodeIds.sort(function (a, b) { return rowOf[a] - rowOf[b]; });
-        if (nodeIds.length) anchor = svg.querySelector('.n[data-id="' + nodeIds[nodeIds.length - 1].replace(/"/g, "") + '"] rect');
+        if (nodeIds.length) { var sel = '.n[data-id="' + nodeIds[nodeIds.length - 1].replace(/"/g, "") + '"] '; anchor = svg.querySelector(sel + "path.shp") || svg.querySelector(sel + "rect"); }
       }
       if (!anchor) {
         cap.classList.remove("callout"); cap.style.left = cap.style.top = ""; holder.style.paddingBottom = "";

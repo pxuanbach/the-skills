@@ -215,6 +215,29 @@ for (const [w, dg] of diagrams) {
   const edgeList = dg.type === "compare" ? arr(dg.states).flatMap((st) => arr(st.edges)) : arr(dg.edges);
   edgeList.forEach((e) => { for (const k of ["from", "to"]) if (!ids.has(e[k])) errors.push(`${w}: edge ${eid(e)}: ${k} "${e[k]}" is not a node id`); });
   const known = new Set([...ids, ...edgeList.map(eid)]);
+  edgeList.forEach((e) => { if (e.blocked != null && typeof e.blocked !== "boolean") errors.push(`${w}: edge ${eid(e)}: blocked must be true or false`); });
+  if (dg.type === "compare") { const b = {}; edgeList.forEach((e) => { const k = eid(e); if (k in b && b[k] !== !!e.blocked) errors.push(`${w}: edge ${k} is blocked in one state and not in another; give the blocked route its own id`); b[k] = !!e.blocked; }); }
+  const uniqueEdges = new Set(edgeList.map(eid));
+  if (uniqueEdges.size > 12) warns.push(`${w}: ${uniqueEdges.size} edges; above 12 the arrows stop being traceable, so split it into an overview and a detail diagram`);
+  const colOf = Object.fromEntries(nodes.map((n, j) => [n.id, n.col ?? j]));
+  edgeList.forEach((e) => { if (colOf[e.to] < colOf[e.from] && !e.label) warns.push(`${w}: edge ${eid(e)} goes back to an earlier column (a loop or retry) with no label; say what goes round ("retry", "next order")`); });
+  // level: { nodeId: 0..1 } on a flow step or compare state draws a gauge in that node
+  const frameList = dg.type === "flow" ? arr(dg.steps).map((st, j) => [`${w}.steps[${j}]`, st]) : arr(dg.states).map((st, j) => [`${w}.states[${j}]`, st]);
+  let leveled = 0;
+  for (const [fw, st] of frameList) {
+    if (st.level == null) continue;
+    if (typeof st.level !== "object" || Array.isArray(st.level)) { errors.push(`${fw}.level must be an object { nodeId: 0..1 }`); continue; }
+    for (const [k, v] of Object.entries(st.level)) {
+      leveled++;
+      if (!ids.has(k)) errors.push(`${fw}.level: "${k}" is not a node id`);
+      const num = typeof v === "number" ? v : v?.value;
+      if (typeof num !== "number" || num < 0 || num > 1) errors.push(`${fw}.level.${k} must be a number from 0 to 1, or { value: 0..1, text }`);
+      if (v && typeof v === "object" && v.text != null && (typeof v.text !== "string" || v.text.length > 8)) errors.push(`${fw}.level.${k}.text must be a short string (8 characters at most, e.g. "10/10")`);
+    }
+  }
+  if (leveled && !dg.note) warns.push(`${w}: gauges (level) are drawn, not printed; add a note saying whether they are the author's numbers or a qualitative illustration`);
+  const gaugedNodes = new Set(frameList.flatMap(([, st]) => Object.keys(st.level && typeof st.level === "object" ? st.level : {})));
+  if (gaugedNodes.size > 3) warns.push(`${w}: ${gaugedNodes.size} nodes have gauges; more than 3 and the reader cannot tell which one matters`);
   if (dg.type === "flow") {
     arr(dg.steps).forEach((st, j) => { arr(st.pulse).forEach((id) => { if (!ids.has(id)) errors.push(`${w}.steps[${j}].pulse: "${id}" is not a node id`); }); if (arr(st.pulse).length > 2) warns.push(`${w}.steps[${j}]: more than 2 pulses in one step; emphasis only works on one or two parts`); arr(st.show).forEach((id) => { if (!known.has(id)) errors.push(`${w}.steps[${j}].show: "${id}" is not a node or edge id (edges are "from>to" unless they set id)`); }); if (!st.caption) warns.push(`${w}.steps[${j}]: no caption`); checkRefs(`${w}.steps[${j}]`, st.refs); });
     if (arr(dg.steps).length > 8) warns.push(`${w}: ${dg.steps.length} steps; keep it to 8`);
@@ -224,7 +247,8 @@ for (const [w, dg] of diagrams) {
   }
 }
 // The visible text of diagrams, for the number and abbreviation checks.
-const diagramText = (dg) => [dg.title, dg.caption, dg.note, ...arr(dg.nodes).flatMap((n) => [n.label, n.sub]), ...arr(dg.edges).map((e) => e.label), ...arr(dg.steps).map((x) => x.caption),
+const levelText = (st) => Object.values(st?.level && typeof st.level === "object" ? st.level : {}).map((v) => v?.text);
+const diagramText = (dg) => [dg.title, dg.caption, dg.note, ...arr(dg.steps).flatMap(levelText), ...arr(dg.states).flatMap(levelText), ...arr(dg.nodes).flatMap((n) => [n.label, n.sub]), ...arr(dg.edges).map((e) => e.label), ...arr(dg.steps).map((x) => x.caption),
   ...arr(dg.actors).map((a) => a.label), ...arr(dg.messages).flatMap((m) => [m.label, m.note]), ...arr(dg.states).flatMap((st) => [st.label, st.caption, ...arr(st.edges).map((e) => e.label)]),
   dg.lead, ...arr(dg.segments).flatMap((x) => [x.role, x.text, x.translation]), dg.meter?.label, dg.meter?.thresholdLabel, dg.meter?.pass, dg.meter?.fail].filter(Boolean).join("\n");
 

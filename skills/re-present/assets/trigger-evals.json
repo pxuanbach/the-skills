@@ -79,6 +79,7 @@
     "Page text is in the user's language; code, names and the verbatim source stay in the original",
     "The reply gives the file path, the tldr, and the caveat count, without pasting the page content",
     "For a technical document, the data flows, call sequences, status lifecycles, or layers the text describes each have a diagram (2 to 5 per page): data stores use shape store, outside parties use shape external, async or return flows are dashed, and no component is added that the text does not name",
-    "Each diagram has one dominant idea: at most one part carries tone or pulse per step, steps change one thing at a time, lanes and shapes appear only where the text distinguishes them, and scripts/snapshot.mjs ran (or the page was opened) with the whole picture and last step checked at laptop and phone width"
+    "Each diagram has one dominant idea: at most one part carries tone or pulse per step, steps change one thing at a time, lanes and shapes appear only where the text distinguishes them, and scripts/snapshot.mjs ran (or the page was opened) with the whole picture and last step checked at laptop and phone width",
+    "Each diagram follows a pattern from the visual grammar (illustration-guide.md section 2b): a bottleneck or limit uses level gauges with a note on where the values come from and the count as text when the source gives it, a feedback loop or retry uses a labeled edge back to an earlier column, a rejected or forbidden route uses a blocked edge, no state is shown by color alone, no metaphor replaces the source's own parts, and snapshot.mjs reports no collisions"
   ]
 }

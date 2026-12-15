@@ -5,7 +5,9 @@
 //
 // For every diagram on the page it steps through each frame at a laptop width (1100 px)
 // and a phone width (390 px), saves one PNG per frame, and reports console errors and
-// horizontal overflow. Open the PNGs and check them against the list in
+// horizontal overflow. It also measures each frame for collisions: an edge label on a node,
+// two labels on each other, an arrow passing behind a node it does not join, and the step
+// callout covering a lit node. Open the PNGs and check them against the list in
 // references/illustration-guide.md section 7b. Needs Playwright (npm i -g playwright);
 // without it the script says so and exits 0, because the page itself does not need it.
 
@@ -30,6 +32,30 @@ try {
   process.exit(0);
 }
 
+// Runs in the page: boxes that should not overlap in the frame on screen now.
+function collisions(fig) {
+  const shrink = (r, k) => ({ l: r.left + k, r: r.right - k, t: r.top + k, b: r.bottom - k });
+  const hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  const shown = (el) => el.getBoundingClientRect().width > 0 && getComputedStyle(el).opacity !== "0";
+  const nodes = [...fig.querySelectorAll(".n")].map((g) => ({ id: g.getAttribute("data-id"), on: g.classList.contains("on"), box: shrink((g.querySelector("path.shp") || g.querySelector("rect")).getBoundingClientRect(), 2) }));
+  const labels = [...fig.querySelectorAll(".e .el, .lane text")].filter((t) => t.textContent.trim() && shown(t)).map((t) => ({ text: t.textContent.trim(), box: shrink(t.getBoundingClientRect(), 1) }));
+  const out = [];
+  for (const lb of labels) for (const n of nodes) if (hit(lb.box, n.box)) out.push(`label "${lb.text}" sits on node "${n.id}"`);
+  labels.forEach((a, j) => labels.slice(j + 1).forEach((b) => { if (hit(a.box, b.box)) out.push(`labels "${a.text}" and "${b.text}" overlap`); }));
+  // an arrow that passes behind a node it does not start or end at hides itself and misleads
+  const inside = (pt, b, pad) => pt.x > b.l - pad && pt.x < b.r + pad && pt.y > b.t - pad && pt.y < b.b + pad;
+  for (const line of fig.querySelectorAll(".e .line")) {
+    const len = line.getTotalLength(), m = line.getScreenCTM(); if (!len || !m) continue;
+    const pts = Array.from({ length: 41 }, (_, k) => { const q = line.getPointAtLength((len * k) / 40); return new DOMPoint(q.x, q.y).matrixTransform(m); });
+    const ends = nodes.filter((n) => inside(pts[0], n.box, 18) || inside(pts[40], n.box, 18));
+    const crossed = nodes.filter((n) => !ends.includes(n) && pts.slice(1, -1).some((pt) => inside(pt, n.box, -4)));
+    for (const n of crossed) out.push(`arrow ${line.parentNode.getAttribute("data-id")} passes behind node "${n.id}"`);
+  }
+  const cap = fig.querySelector(".dg-cap.callout");
+  if (cap && !cap.hidden) { const cb = shrink(cap.getBoundingClientRect(), 1); for (const n of nodes) if (n.on && hit(cb, n.box)) out.push(`the step callout covers node "${n.id}"`); }
+  return out;
+}
+
 fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
 let problems = 0;
@@ -44,7 +70,12 @@ for (const [label, width] of [["wide", 1100], ["phone", 390]]) {
   for (let i = 0; i < n; i++) {
     const dg = p.locator(".dg").nth(i);
     await dg.scrollIntoViewIfNeeded();
-    const shot = async (tag) => { await p.waitForTimeout(1000); await dg.screenshot({ path: path.join(out, `d${i + 1}-${label}-${tag}.png`) }); };
+    const seen = new Set();
+    const shot = async (tag) => {
+      await p.waitForTimeout(1000);
+      await dg.screenshot({ path: path.join(out, `d${i + 1}-${label}-${tag}.png`) });
+      for (const msg of await dg.evaluate(collisions)) if (!seen.has(msg)) { seen.add(msg); problems++; console.log(`WARN   diagram ${i + 1} at ${width}px (${tag}): ${msg}`); }
+    };
     await shot("whole");
     // Stable class hooks, not button text: the label changes with meta.language and meta.labels.
     // A flow or sequence has a Next button; a compare or strip has one tab button per state.

@@ -2,6 +2,25 @@
 
 All notable changes to this skill are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.17.0] — 2026-12-15
+
+### Added
+- **`re-present`** `1.2.0 → 1.3.0`: more kinds of motion diagram, and a way to choose between them.
+  - `level` gauges: a `flow` step or `compare` state can set `level: { nodeId: 0..1 }`, which draws a bar inside the node (load, queue length, pool in use, time waited against a timeout). In a flow a level stays until a later step changes it; at 0.9 or more, or on a `tone: "bad"` node, the bar is red (green on a `tone: "good"` node). The step caption carries what the gauge shows, since the step list and screen readers do not get the bar. `level: { id: { value, text } }` also prints the value beside the bar ("10/10", "1840 ms"), checked against the source like other numbers. This draws bottlenecks and saturation ("the pool is full while CPU sits idle"), which had no picture before.
+  - `blocked: true` on a `flow` or `compare` edge ends the line at a red bar short of its target: a rejected request, a denied access, a forbidden route.
+  - `references/illustration-guide.md` section 2b, a visual grammar: eleven patterns (process, interaction, cause and effect, bottleneck, feedback loop, transformation, structure, split or merge, threshold, blocked route, conflict), each mapped to a diagram type, the fields that carry its meaning, and the way it usually fails. One pattern per diagram. Rules adapted from the `diagram-design` skill by Cathryn Lavery (MIT): semantic pattern before visual type, state never by color alone, a count on every queue the text measures, a label on every loop, and the remove test in the verify checklist (7b). The diagram brief (1b) and workflow step 2.4 now name the pattern first.
+  - Section 4a is now a table of motions and their meanings (draw-on = something moves, swell = look here, nudge = warning, gauge = load grows or drains, fade = inactive, back arc = return or feedback), plus what is left out on purpose (continuous particle streams, camera zoom, video) and why.
+  - `scripts/snapshot.mjs` measures every frame and reports an edge or lane label sitting on a node, two labels overlapping, an arrow passing behind a node it does not join, and a step callout covering a lit node.
+  - `scripts/build.mjs` checks `level` ids, values, and text, and `blocked`; it warns when gauges have no `note`, when more than 3 nodes carry gauges, when an edge back to an earlier column has no label, and when a diagram has more than 12 edges.
+  - `examples/`: the "four recommendations" group gets a flow of recommendation 1 (temporary result, then webhook) that uses a reply arc and a gauge that prints the report's own 1840 ms against the 2000 ms timeout.
+
+### Changed
+- **`re-present`**: motion is calmer. A `tone: "bad"` node no longer shakes (its red outline and its label carry the warning), a node settles in without overshoot, and draw-on, swell, and gauge transitions take at most 0.6 s.
+
+### Fixed
+- **`re-present`**: in a `flow` or `compare`, an edge to an earlier column (retry, rollback, reply, feedback loop) and an edge that jumped over a node were drawn straight through the nodes between them, so the arrow and its label were hidden. Back edges now arc under the row of nodes (to their right on phones) and skips arc over it (to their left); an arc takes the other side when a node in its span sits on the preferred one. Several arcs on one side nest, shortest nearest the nodes, so they never cross, and their labels are moved apart when they would touch. The "cycle or feedback loop" row is removed from the guide's list of content that cannot be drawn.
+- **`re-present`**: the step callout now anchors on `store` (cylinder) nodes too; before, it fell back to the plain caption below the diagram.
+
 ## [1.16.0] — 2026-12-15
 
 ### Changed

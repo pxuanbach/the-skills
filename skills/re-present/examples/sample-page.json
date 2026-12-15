@@ -358,7 +358,127 @@
       "s7"
      ]
     }
-   ]
+   ],
+   "diagram": {
+    "type": "flow",
+    "title": "Khuyến nghị 1: ứng dụng không còn phải chờ cổng thanh toán",
+    "kind": "inference",
+    "refs": [
+     "s4",
+     "s7"
+    ],
+    "note": "Thanh mức trong ô POST /payment/confirm là thời gian ứng dụng phải chờ. Ở bước 1 nó là 1840/2000 ms theo báo cáo; ở các bước sau là minh họa định tính, vì báo cáo chưa đo thiết kế mới.",
+    "nodes": [
+     {
+      "id": "app",
+      "label": "Ứng dụng",
+      "col": 0,
+      "row": 0,
+      "shape": "external"
+     },
+     {
+      "id": "confirm",
+      "label": "POST /payment/confirm",
+      "sub": "ứng dụng chờ",
+      "col": 1,
+      "row": 0
+     },
+     {
+      "id": "pay",
+      "label": "Cổng thanh toán",
+      "col": 2,
+      "row": 0,
+      "shape": "external"
+     },
+     {
+      "id": "hook",
+      "label": "Xác nhận qua webhook",
+      "sub": "retry có giới hạn",
+      "col": 3,
+      "row": 0,
+      "tone": "good"
+     }
+    ],
+    "edges": [
+     {
+      "from": "app",
+      "to": "confirm",
+      "label": "xác nhận"
+     },
+     {
+      "from": "confirm",
+      "to": "app",
+      "label": "kết quả tạm",
+      "style": "dashed"
+     },
+     {
+      "from": "confirm",
+      "to": "pay",
+      "label": "gọi bất đồng bộ",
+      "style": "dashed"
+     },
+     {
+      "from": "pay",
+      "to": "hook",
+      "label": "kết quả"
+     }
+    ],
+    "steps": [
+     {
+      "caption": "Hiện nay ứng dụng chờ trong lúc gateway gọi cổng thanh toán: p95 là 1840 ms, sát timeout 2000 ms.",
+      "show": [
+       "app",
+       "app>confirm",
+       "confirm"
+      ],
+      "pulse": [
+       "confirm"
+      ],
+      "level": {
+       "confirm": {
+        "value": 0.92,
+        "text": "1840 ms"
+       }
+      },
+      "refs": [
+       "s3",
+       "s4"
+      ]
+     },
+     {
+      "caption": "Theo khuyến nghị, endpoint trả kết quả tạm ngay, nên ứng dụng không còn chờ cổng thanh toán.",
+      "show": [
+       "confirm>app"
+      ],
+      "level": {
+       "confirm": 0.1
+      },
+      "refs": [
+       "s7"
+      ]
+     },
+     {
+      "caption": "Lời gọi tới cổng thanh toán chạy bất đồng bộ, tách khỏi request của người dùng.",
+      "show": [
+       "confirm>pay",
+       "pay"
+      ],
+      "refs": [
+       "s7"
+      ]
+     },
+     {
+      "caption": "Kết quả cuối về qua webhook, kèm retry có giới hạn khi lời gọi thất bại.",
+      "show": [
+       "pay>hook",
+       "hook"
+      ],
+      "refs": [
+       "s7"
+      ]
+     }
+    ]
+   }
   },
   {
    "id": "incidents",

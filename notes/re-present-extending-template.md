@@ -16,7 +16,7 @@ A new diagram type is a change to the skill, not to a page. Add it in `assets/te
 - **Documented.** Add the type to `data-schema.md`, to sections 2 and 3 of this guide, and to the Changelog.
 - **Meaningful motion.** A new motion cue gets a row in the motion vocabulary table (section 4a): what triggers it and what it tells the reader. A cue with no meaning is decoration.
 
-Then test it in a browser: light, dark, 390 px wide, reduced motion, and print, with no console errors.
+Then test it in a browser: light, dark, 390 px wide, reduced motion, and print, with no console errors. `scripts/snapshot.mjs` covers the 390 px and laptop widths and must report no collisions; if the new type draws labels, add its label class to the `collisions` function there.
 
 ## Sources
 
@@ -25,3 +25,4 @@ Then test it in a browser: light, dark, 390 px wide, reduced motion, and print, 
 - Victor, "Explorable Explanations". https://worrydream.com/ExplorableExplanations/
 - Case, "Explorable explanations: 4 more design patterns". https://blog.ncase.me/explorable-explanations-4-more-design-patterns/
 - Alammar, "The Illustrated GPT-2" (step-by-step attention figures). https://jalammar.github.io/illustrated-gpt2/
+- Lavery, `diagram-design` skill (MIT): semantic patterns before visual types, the complexity budget, verified label geometry, state never by color alone, the motion contract (no shake, bounce, or zoom; transitions within 600 ms). https://github.com/cathrynlavery/diagram-design, gallery https://cathrynlavery.github.io/diagram-design/

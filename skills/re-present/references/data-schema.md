@@ -174,13 +174,13 @@ Common fields: `type` (`flow`, `sequence`, `compare`, `strip`), `title`, `kind` 
 | Field | Notes |
 |---|---|
 | `nodes[]` | `{ id, label, sub?, col, row?, tone?, shape? }`. `col` is the layer, left to right (0, 1, 2 ...); `row` stacks nodes in the same layer (fractions like 0.5 center a node between two rows). On narrow screens the grid turns vertical. `tone`: `accent`, `good`, `bad`, `muted`. `shape`: `pill` for a decision or check, `store` for a data store (database, queue, cache, file; drawn as a cylinder), `external` for a party outside the system (user, third-party service; square corners, heavier outline). |
-| `edges[]` | `{ from, to, label?, tone?, id?, style? }`. An edge's id is `"from>to"` unless you set `id`. In a data-flow diagram `label` names the data that moves ("order JSON"). `style: "dashed"` marks an async, optional, or return flow. |
+| `edges[]` | `{ from, to, label?, tone?, id?, style?, blocked? }`. `blocked: true` stops the line at a red bar short of `to`: a rejected, denied, or forbidden route (in a `compare`, an edge is blocked in every state or none). An edge's id is `"from>to"` unless you set `id`. In a data-flow diagram `label` names the data that moves ("order JSON"). `style: "dashed"` marks an async, optional, or return flow. An edge to an earlier layer (a loop, retry, or reply) is drawn under the row of nodes (to their right on phones), and an edge that would pass through a node it skips is drawn over the row (to their left on phones), so neither hides behind a node. An arc uses the other side when a node in its span is in the way. |
 | `lanes[]` | Optional. `{ label, from, to? }`: a named band behind layers `from` to `to` (client, services, storage; trust zones; teams). Use it when the text groups components that way; skip it otherwise. |
-| `steps[]` | `{ caption, show[], pulse[]?, refs? }`. `pulse` lists up to 2 node ids that swell once to draw the eye (the bottleneck, the bypassed check). `show` lists node and edge ids lit in that step; earlier steps stay visible, later ones are dimmed. |
+| `steps[]` | `{ caption, show[], pulse[]?, level?, refs? }`. `pulse` lists up to 2 node ids that swell once to draw the eye (the bottleneck, the bypassed check). `show` lists node and edge ids lit in that step; earlier steps stay visible, later ones are dimmed. `level` is `{ nodeId: 0..1 }` or `{ nodeId: { value: 0..1, text } }`, where `text` (8 characters at most, such as "10/10" or "1840 ms") is printed beside the bar and checked against the source like other numbers: a gauge bar inside the node (load, queue length, pool in use, time waited against a timeout). A node keeps its last level until a later step changes it; the whole-picture view shows the levels of the last step. At 0.9 or more, or on a `tone: "bad"` node, the bar is red (green on a `tone: "good"` node). The bar is not read out and not in the "show as steps" list, so the step caption must say what it shows ("all 10 connections are taken"). |
 
 **sequence**: parties exchanging messages over time. `actors[]` `{ id, label, tone? }`; `messages[]` `{ from, to, label, note?, tone?, style?, refs? }`. `style: "dashed"` draws a reply or async message. Each message is one step; `note` is its caption (defaults to `label`). `from` equal to `to` draws a self-step.
 
-**compare**: the same nodes in two or more states. `nodes[]` as in flow; `states[]` `{ label, caption, highlight[], edges[], refs? }`. Each state's `edges` carry `weight` (0 to 1, line thickness), `label`, `tone`. Edges missing from a state fade out. The reader switches states with tabs.
+**compare**: the same nodes in two or more states. `nodes[]` as in flow; `states[]` `{ label, caption, highlight[], edges[], level?, refs? }`. Each state's `edges` carry `weight` (0 to 1, line thickness), `label`, `tone`. Edges missing from a state fade out. `level` works as in flow, but each state shows only its own levels. The reader switches states with tabs.
 
 **strip**: the source's own example, shaded by where the weight goes. Use it when the text gives a concrete example (a prompt, a request, a sentence, a budget line) and the point is which part of it matters in each case.
 
@@ -191,7 +191,7 @@ Common fields: `type` (`flow`, `sequence`, `compare`, `strip`), `title`, `kind` 
 | `states[]` | `{ label, caption, weights: { segmentId: 0..1 }, meter?, tone?, refs? }`. A segment missing from `weights` is not present in that state and folds away. |
 | `meter` | Optional `{ label, threshold (0..1), thresholdLabel, pass, fail }`. Each state's `meter` value draws a bar against the threshold with the pass or fail word. |
 
-Weights and meter values are drawn, not printed. Unless they are the author's numbers, say in `note` that they are a qualitative illustration; the build warns when a strip has no `note`.
+Weights, meter values, and `level` gauges are drawn, not printed. Unless they are the author's numbers, say in `note` that they are a qualitative illustration; the build warns when a strip or a diagram with gauges has no `note`.
 
 ```json
 "diagram": {
