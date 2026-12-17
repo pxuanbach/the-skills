@@ -4,6 +4,11 @@
   "subtitle": "Bản trình bày lại của báo cáo hiệu năng Orbit Shop (dữ liệu giả lập).",
   "language": "vi",
   "generated": "2026-12-15",
+  "audit": {
+   "claims": 17,
+   "changed": 2,
+   "note": "Đã đối chiếu tl;dr, 5 phát hiện, 4 insight, 6 mục tier 3 và 1 ví dụ với các mục nguồn trong refs; decision và caption của diagram cũng được kiểm. Sửa 2:một phát hiện nói quá (trải nghiệm bị hỏng), một tiêu đề thiếu nguồn tăng chi phí thứ hai (băng thông)."
+  },
   "source": {
    "name": "sample-source.md",
    "kind": "Báo cáo hiệu năng do AI tạo",
@@ -71,7 +76,7 @@
    ]
   },
   {
-   "text": "Phụ thuộc đồng bộ vào cổng thanh toán là rủi ro lớn nhất: nó gây cả độ trễ lẫn lỗi, và đã làm hỏng trải nghiệm trong sự cố 14/11.",
+   "text": "Phụ thuộc đồng bộ vào cổng thanh toán là rủi ro lớn nhất: nó gây cả độ trễ lẫn lỗi, và trong sự cố 14/11 tỷ lệ lỗi của `POST /payment/confirm` lên tới 18%.",
    "kind": "inference",
    "refs": [
     "s4",
@@ -277,10 +282,10 @@
   },
   {
    "id": "cost",
-   "title": "Chi phí tăng chủ yếu vì tìm kiếm",
+   "title": "Chi phí tăng chủ yếu vì cụm tìm kiếm và băng thông Black Friday",
    "kind": "fact",
    "confidence": "high",
-   "body": "Search là service tốn kém nhất với 6.300 USD, sau khi thêm 2 node cho cụm tìm kiếm.",
+   "body": "Search là service tốn kém nhất với 6.300 USD, sau khi thêm 2 node cho cụm tìm kiếm. Báo cáo nêu thêm băng thông của đợt Black Friday là nguồn tăng thứ hai.",
    "chart": {
     "type": "share",
     "title": "Chi phí hạ tầng theo service",

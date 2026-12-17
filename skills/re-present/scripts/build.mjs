@@ -7,6 +7,7 @@
 //   the entries this page uses to its glossary. The page's own entries win. --glossary <file> reads another
 //   file in the same format instead; --no-glossary skips it.
 // - Validates the JSON shape (references/data-schema.md) and the tier caps.
+// - Requires meta.audit (the recorded claim audit: claims checked, claims changed) and refuses to build without it.
 // - Checks that every ref ("s3", "tbl1", ...) points at a real source section or table.
 // - With --source: warns when a number quoted in tiers 1-2 does not appear in the
 //   original text (a likely invented or mis-copied number).
@@ -104,6 +105,25 @@ const CONF = ["high", "medium", "low"];
 
 // ---- shape ----
 if (!data.meta?.title) errors.push("meta.title is required");
+
+// ---- claim audit (SKILL.md step 4): mandatory, recorded in meta.audit ----
+{
+  const a = data.meta?.audit;
+  const hint = 'Audit every claim against its refs (SKILL.md, step 4), then record it: "meta": { "audit": { "claims": <n audited>, "changed": <n fixed> } }';
+  if (!a || typeof a !== "object") errors.push(`meta.audit is required: the claim audit has not been recorded. ${hint}`);
+  else {
+    const isCount = (v) => Number.isInteger(v) && v >= 0;
+    if (!isCount(a.claims) || a.claims < 1) errors.push(`meta.audit.claims must be a whole number of 1 or more (claims audited). ${hint}`);
+    if (!isCount(a.changed)) errors.push("meta.audit.changed must be a whole number of 0 or more (claims you fixed during the audit)");
+    // Floor: the tldr, every finding and insight, and every tier 3 item and example is a claim. A smaller count means some were skipped.
+    const nItems = arr(data.groups).reduce((n, g) => n + arr(g.items).length, 0);
+    const nExamples = arr(data.groups).reduce((n, g) => n + arr(g.examples).length, 0);
+    const floor = 1 + arr(data.findings).length + arr(data.insights).length + nItems + nExamples;
+    if (isCount(a.claims) && a.claims < floor) errors.push(`meta.audit.claims is ${a.claims} but the page has at least ${floor} claims (tldr, ${arr(data.findings).length} finding(s), ${arr(data.insights).length} insight(s), ${nItems} tier 3 item(s), ${nExamples} tier 3 example(s)); audit them all and update the count`);
+    if (isCount(a.claims) && isCount(a.changed) && a.changed > a.claims) errors.push("meta.audit.changed cannot exceed meta.audit.claims");
+    if (a.note != null && typeof a.note !== "string") errors.push("meta.audit.note must be a string");
+  }
+}
 if (!data.tldr) errors.push("tldr is required (the 1-3 sentence answer)");
 if (!data.source || (!arr(data.source.sections).length && !arr(data.source.tables).length))
   errors.push("source.sections or source.tables is required: tier 4 must keep the original content");

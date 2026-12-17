@@ -2,6 +2,15 @@
 
 All notable changes to this skill are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.18.0] — 2026-12-17
+
+### Added
+- **`re-present`** `1.3.0 → 1.4.0`: a claim audit step (workflow step 4, before the build). The agent reads the source sections behind each claim in tiers 1 to 3 and gives it a verdict: supported, overstated, mislabeled (`fact` that is an `inference`), wrong ref, or unsupported, then fixes it. This covers what `build.mjs` cannot check: whether a ref really supports its claim, and names, dates, units, and direction of change. The audit is mandatory: `meta.audit` (`claims`, `changed`, optional `note`) is a required field, and `scripts/build.mjs` fails without it, when `claims` is below the number of claims on the page (tldr, findings, insights, tier 3 items and examples), or when `changed` exceeds `claims`. The build cannot verify the audit itself; it only enforces that it was recorded. The hand-over reply reports the result. `examples/sample-page.json` was audited: two claims fixed (an overstated finding, an insight title that left out the second cost driver).
+
+### Changed
+- **`re-present`**: `SKILL.md` is 2,957 words: the audit step added about 580 words, and removing text that duplicated the references took out about 200, a net +376 over 1.3.0 (2,581). Text that repeated the references now points to them: the diagram brief and pattern list (step 2.4, canonical in `illustration-guide.md`), the tier 3 example rules (step 2.6, canonical in `representation-guide.md`), the shared-glossary rules (step 4, canonical in `data-schema.md`), the `meta.audit` count rule (canonical in `data-schema.md`), and the confidence and output-language principles. The workflow diagram names step 4 "Audit, build, check", and the audit scope now matches what `build.mjs` counts (tier 3 examples included).
+- **`re-present`**: a page JSON saved under 1.3.0 or earlier has no `meta.audit` and no longer builds. Run the claim audit on it, then add the record.
+
 ## [1.17.0] — 2026-12-15
 
 ### Added

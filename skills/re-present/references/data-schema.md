@@ -1,6 +1,6 @@
 # Page JSON schema
 
-The template reads one JSON object from its `#report-data` block. Every field except `meta.title`, `tldr`, and `source` is optional, and the page hides a tier that has no content.
+The template reads one JSON object from its `#report-data` block. Every field except `meta.title`, `meta.audit`, `tldr`, and `source` is optional, and the page hides a tier that has no content.
 
 Text fields accept a small inline markdown subset: `**bold**`, `` `code` ``, and `[text](https://...)`. A blank line starts a new paragraph in `body` and `text` fields. Everything else is shown as plain text (HTML is escaped), so the page cannot be broken by the report's content.
 
@@ -28,9 +28,12 @@ Text fields accept a small inline markdown subset: `**bold**`, `` `code` ``, and
   "subtitle": "Readable version of the November API report, for deciding what to fix first.",
   "language": "en",
   "generated": "2026-12-15",
+  "audit": { "claims": 16, "changed": 2, "note": "1 overstated finding reworded, 1 title completed" },
   "source": { "name": "api-report-nov.md", "kind": "AI-generated performance report", "date": "Nov 2026" }
 }
 ```
+
+`audit` is required: the record of the claim audit (SKILL.md, step 4). `claims` is how many claims you checked against their refs (at least the `tldr`, every finding, every insight, every tier 3 item, and every tier 3 example), `changed` is how many you fixed, and `note` (optional) says what changed. `build.mjs` fails without it, and also when `claims` is below that minimum or `changed` is above `claims`. The `decision` and diagram step captions are checked as part of the claim they restate and are not counted.
 
 `language` selects the page's built-in labels. `en` and `vi` are built in; any other value falls back to English labels unless you add `labels`. Write `title` as the conclusion, not as the text's name.
 
@@ -230,7 +233,7 @@ All charts take `title`, optional `unit`, optional `derivation`, optional `decim
 
 ```json
 {
-  "meta": { "title": "The migration can ship on Friday", "language": "en" },
+  "meta": { "title": "The migration can ship on Friday", "language": "en", "audit": { "claims": 3, "changed": 0 } },
   "tldr": "All 14 blocking tests pass. One non-blocking risk remains: the rollback script was not rehearsed.",
   "findings": [
     { "text": "14 of 14 blocking tests pass.", "kind": "fact", "refs": ["s1"] },
