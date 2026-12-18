@@ -2,6 +2,17 @@
 
 All notable changes to this skill are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.19.0] — 2026-12-19
+
+### Changed
+- **`clarify-and-prompt`** `1.3.0 → 1.4.0`: the generated prompt now conveys the idea, not the workspace. Generated prompts sometimes carried what the scan found (file paths, module and table names, stack lists, code-level behaviour) and design details the interviewer invented (column lists, header names, backoff timings, library picks). That detail goes stale, pins the agent to one reading of the code, and turns guesses into requirements.
+  - New principle "Idea, not inventory" and a new Phase 4 **Altitude Filter**, run on the draft before printing: keep a detail only if the user decided it or the agent could not recover it by exploring. A table lists what to keep and what to drop; the user's own vocabulary stays; with no workspace to explore, the needed facts stay at idea level; when unsure, omit and add one constraints line telling the agent to follow the codebase's conventions.
+  - Scan findings are interview material only: they sharpen questions and check feasibility and are not copied into the prompt.
+  - Phase 3 summary gains **Left to the agent**, listing design details deliberately not specified, so the user can pull any back in.
+  - `<task>` requirements are written as behaviour in domain words; names, numbers, and formats appear only if the user decided them. Test and lint commands become "the project's existing checks pass".
+  - Two new anti-patterns (copying scan findings; designing for the agent). `references/prompt-templates.md` placeholders are now intent slots, with an "Idea level, everywhere" rule; `examples/sample-session.md` prompt rewritten at idea level (no stack, table, field, or header names); `assets/trigger-evals.json` has two new output checks.
+  - Consistency pass after a review: the round limits now read "3–5 questions in round 1, at most 3 in round 2" in every file; acceptance criteria name existing checks generically, not exact commands; template placeholders no longer ask for "how this area works", stack, or service and data-store inventories; the one exception for repo facts in `<context>` now requires user confirmation; the sample no longer names headers or adds a secrets-in-logs failure mode the user never stated.
+
 ## [1.18.0] — 2026-12-17
 
 ### Added

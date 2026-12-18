@@ -6,7 +6,9 @@ Rules that apply to every blueprint:
 
 - **A fresh task brief, addressed to the agent.** Define no role or persona and never refer to a prior session or conversation.
 - **No execution plan.** The prompt states the problem, the outcome, the limits, and the deliverable. It never lists implementation steps or a "suggested approach"; the agent decides how.
-- **`<context>` is prose.** Short, readable paragraphs (background, current state, real problem, why now), not a bullet list of files, entry points, or code. Concrete paths and identifiers belong in `<task>`. When the target is a repository, point the agent at it in one sentence and let it explore.
+- **`<context>` is prose.** Short, readable paragraphs (background, current state, real problem, why now), not a bullet list of files, entry points, or code. When the target is a repository, point the agent at it in one sentence and let it explore.
+- **Idea level, everywhere.** Every section states what and why, never where and how. No paths, module/table/field/endpoint names, stack inventories, or schemas read from a scan, and no design details (column lists, header names, timings, libraries) the user did not decide. A name or number appears only when the user decided it or the outcome breaks without it. Run the Altitude Filter in `SKILL.md` on the draft before printing.
+- **Placeholders are intent slots.** Fill each `<...>` with behaviour in the domain's words. If the only thing you can put there is something the agent could read from the repo, delete the line.
 - **Section mapping.** `<task>` = Objective + functional requirements. `<constraints>` = quantified limits + Non-Goals + failure modes. `<output_format>` = template of the report to return; `<acceptance_criteria>` = checkable conditions proving the action is done.
 
 ---
@@ -17,29 +19,29 @@ Use for feature implementation, refactoring, or bug fixes to a coding agent.
 
 ````markdown
 <context>
-**Background.** `<2–4 sentences: what the project is, who uses it, and how this area works at a high level.>`
+**Background.** `<2–4 sentences: what the project is, who uses it, and what this area is for.>`
 
 **Current state.** `<One short paragraph on what exists today and where it stops, in plain language.>`
 
 **The real problem.** `<One short paragraph naming the underlying need, friction, or failure — not the requested feature.>`
 
-**Why now / what is at stake.** `<Consequence of leaving it, plus environment and stack constraints the solution must respect.>`
+**Why now / what is at stake.** `<Consequence of leaving it, plus any constraints the user stated that the solution must respect.>`
 
-The repository is `<project/repo name>`. Explore it directly to find the relevant modules and follow existing conventions.
+The work is in `<project/repo name>`. Explore it directly and follow its existing conventions.
 </context>
 
 <task>
 In `<project/repo name>`, when `<trigger/situation>`, the system must `<capability/action>` so that `<expected outcome/value>`.
 
 Requirements:
-1. **Input / Trigger:** `<Exact input schema, payload, or CLI arguments>`
-2. **Core Logic & State:** `<Required behavior and state/DB updates>`
-3. **Edge Cases & Error Handling:** `<Quantified behavior on timeout, invalid input, or empty state>`
+1. **Trigger & input:** `<What starts it and what information it works from, in plain words>`
+2. **Behaviour & state:** `<What must happen, and what must be remembered afterwards>`
+3. **Edge cases & errors:** `<Behaviour on timeout, invalid input, or empty state; numbers only if the user set them>`
 </task>
 
 <constraints>
-- **Performance / SLA:** `<Quantified metrics, e.g., p95 < 200ms, batch size <= 500>`
-- **Stack & conventions:** `<Language/framework versions, existing patterns to follow, dependency policy>`
+- **Performance / SLA:** `<Quantified metrics the user set, e.g., p95 < 200ms>`
+- **Stack & conventions:** `<Only what the user requires, e.g., "no new external packages". Otherwise: follow the existing stack and conventions>`
 - **Non-Goals (do NOT do):** `<e.g., Do not refactor unrelated modules; do not alter existing public API signatures>`
 - **Failure modes to prevent:** `<e.g., N+1 queries; partial writes without transaction rollback; new external packages>`
 </constraints>
@@ -47,7 +49,7 @@ Requirements:
 <acceptance_criteria>
 - [ ] `<Testable happy-path condition>`
 - [ ] `<Testable edge-case/failure-mode condition>`
-- [ ] `<test/lint command>` passes with zero errors.
+- [ ] The project's existing tests and checks pass.
 </acceptance_criteria>
 ````
 
@@ -61,7 +63,7 @@ Use for system design, technical RFCs, database schema design, or API specificat
 <context>
 **Background.** `<2–4 sentences: the product, its users, and the shape of the current system.>`
 
-**Current architecture.** `<One short paragraph on the existing services, data stores, and deployment setup, in plain language.>`
+**Current state.** `<One short paragraph on what the system does today and where it stops, in plain language, without service or data-store inventories.>`
 
 **The real problem.** `<One short paragraph naming the bottleneck or structural limit, not the proposed design.>`
 

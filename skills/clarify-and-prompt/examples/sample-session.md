@@ -1,6 +1,6 @@
 # Sample Session: Clarify and Prompt
 
-This example demonstrates a complete clarification flow: framings the real problem, asking about a workspace scan, one round of framework-driven questions, and prompt generation with a prose Context section.
+This example demonstrates a complete clarification flow: framing the real problem, asking about a workspace scan, one round of framework-driven questions, and prompt generation at idea level. The scan grounds the questions; the final prompt carries the idea and the user's decisions, not what the scan found.
 
 ---
 
@@ -38,12 +38,12 @@ This example demonstrates a complete clarification flow: framings the real probl
 >    - **B:** Send synchronously inside the order status update request.
 >
 > 2. **[MECE — Security] Payload Signing & Authentication:**
->    - **A *(Recommended — lets the partner verify origin and reject replays)*:** Sign payloads with `HMAC-SHA256` in `X-Webhook-Signature` alongside `X-Webhook-Timestamp`.
+>    - **A *(Recommended — lets the partner verify origin and reject replays)*:** Sign each event with `HMAC-SHA256` and include a timestamp.
 >    - **B:** Send a static Bearer token / API key header.
 >
 > 3. **[MECE — Scope] Endpoint Configuration & Audit Log:**
->    - **A *(Recommended for multiple partners)*:** Store endpoints in a `webhook_endpoints` table and log every attempt in `webhook_deliveries`.
->    - **B *(Recommended for one partner)*:** Configure the URL/secret via `.env`, and keep only `webhook_deliveries` for auditing.
+>    - **A *(Recommended for multiple partners)*:** Partners and their endpoints are managed as data, and every attempt is logged.
+>    - **B *(Recommended for one partner)*:** The URL and secret come from the service's existing configuration, and every attempt is still logged for auditing.
 >
 > 4. **[Pre-mortem — Guardrails] Non-Goals:** Are there modules the agent must not touch, and what would make this delivery a failure in your eyes (for example, duplicate events, blocking order requests, or hidden secrets in logs)?
 
@@ -51,7 +51,7 @@ This example demonstrates a complete clarification flow: framings the real probl
 
 ## Turn 5: User Replies
 
-> **User:** 1A, 2A, 3B — one partner now, but keep `webhook_deliveries`. Don't touch the payment service. Failure means: the partner gets duplicate events, or an order API request waits on the partner.
+> **User:** 1A, 2A, 3B — one partner now, but keep the delivery log. Don't touch the payment service. Failure means: the partner gets duplicate events, or an order API request waits on the partner.
 
 ---
 
@@ -60,54 +60,56 @@ This example demonstrates a complete clarification flow: framings the real probl
 > **Agent:**
 >
 > ### Agreed Summary
-> - **Situation & Complication:** The FastAPI order system needs to tell one external partner about status changes without slowing order mutations or losing events during partner downtime.
-> - **Core Objective:** When an order status commits, asynchronously dispatch a signed webhook via `arq` and record every attempt in PostgreSQL.
-> - **Key Decisions & Quantified Constraints:** FastAPI + Async SQLAlchemy 2.0 + PostgreSQL + `arq` (Redis); URL/secret from `.env`; `HMAC-SHA256` with timestamp; max 5 retries with exponential backoff; 10s timeout per attempt.
-> - **Guardrails & Non-Goals:** No multi-tenant endpoint CRUD; no synchronous calls in the order request; do not touch the payment service; no retry on `4xx` except `429`.
-> - **Assumptions:** Outbound HTTP uses `httpx.AsyncClient(timeout=10.0)`; backoff is `15s, 60s, 300s, 900s`.
+> - **Situation & Real Problem:** The order system needs to tell one external partner about status changes without slowing order mutations or losing events during partner downtime.
+> - **Core Objective:** When an order status commits, notify the partner in the background with a signed webhook and record every attempt.
+> - **Key Decisions & Quantified Constraints:** Background delivery; `HMAC-SHA256` signature with timestamp; up to 5 attempts with growing delays; URL and secret from the existing configuration; every attempt logged.
+> - **Guardrails & Non-Goals:** No multi-partner endpoint management; no waiting on the partner inside the order request; do not touch the payment service; no retry on `4xx` except `429`; no duplicate events.
+> - **Left to the agent:** Table and field names, payload and header names, exact backoff timings, request timeout, how the background job is wired. (Tell me if you want any of these fixed.)
+> - **Assumptions:** None beyond the defaults accepted above.
 >
 > Here is the complete prompt, ready to paste into your coding agent:
 >
 > ````markdown
 > <context>
-> **Background.** The order service is a FastAPI application backed by PostgreSQL, with Async SQLAlchemy 2.0 for persistence and an `arq` worker on Redis for background jobs. It is the system of record for order creation and status transitions, and one external partner consumes those events.
+> **Background.** The order service is the system of record for order creation and status changes. One external partner runs its fulfilment from those orders.
 >
-> **Current state.** Status changes stay inside the application; nothing leaves the service when an order moves state. The partner cannot react in time and has no verifiable record that an event came from us. There is no endpoint-management layer and only one partner today.
+> **Current state.** Status changes stay inside the service. Nothing tells the partner when an order moves state, and the partner has no way to confirm that an event really came from us.
 >
-> **The real problem.** The partner needs timely, authentic notification of order status changes without coupling the order API to an unreliable external endpoint. The design must survive partner downtime and let support answer "was the partner told, and when?". A signed asynchronous webhook with a recorded delivery attempt is the smallest thing that meets that need.
+> **The real problem.** The partner needs timely, verifiable notice of order status changes, without the order API depending on the partner's endpoint being up. Support also needs to answer "was the partner told, and when?".
 >
-> **Why now / what is at stake.** The partner is preparing to consume these events in production. Silent, duplicated, or unverifiable notifications would corrupt their fulfilment workflow, while blocking order requests on the partner would hurt every customer.
+> **Why now / what is at stake.** The partner is about to consume these events in production. Missed, duplicated, or unverifiable notifications would corrupt their fulfilment, and making order requests wait on the partner would slow every customer.
 >
-> The repository is the order service in the current workspace. Explore it directly to find the order status flow, settings, and `arq` worker setup, and follow existing conventions.
+> The work is in the order service repository in the current workspace. Explore it to find how order status changes, background work, and configuration are handled today, and follow its existing conventions.
 > </context>
 >
 > <task>
-> When an order status transition commits, asynchronously deliver a signed webhook to our single partner and persist every delivery attempt in PostgreSQL, so the partner receives reliable, verifiable notifications without changing order API latency.
+> When an order's status change is committed, notify the partner by webhook, signed so the partner can verify where it came from and reject replays, without making the order request wait on the partner. Keep a record of every delivery attempt.
 >
 > Requirements:
-> 1. **Persistence (`webhook_deliveries`):** Async SQLAlchemy model plus Alembic migration with `id` (UUID PK), `event_id` (UUID, unique idempotency key), `order_id`, `event_type` (e.g. `order.status_changed`), `payload` (JSONB), `status` (`PENDING`/`SUCCESS`/`FAILED`), `attempt_count` (default `0`), `last_response_code` (nullable), `last_error` (nullable), `next_retry_at` (tz-aware, nullable), `created_at`, `updated_at` (tz-aware).
-> 2. **Payload contract:** JSON body `{event_id, event_type, occurred_at, data: {order_id, old_status, new_status, updated_at}}` with ISO-8601 UTC timestamps. Headers: `Content-Type: application/json`, `X-Webhook-Id: <event_id>`, `X-Webhook-Timestamp: <unix_epoch_seconds>`, `X-Webhook-Signature: sha256=<hex>` computed as `HMAC-SHA256(WEBHOOK_SECRET, f"{timestamp}.{raw_json_body}")`.
-> 3. **Delivery behavior:** After the status transition commits, record a `PENDING` delivery and enqueue an `arq` job that POSTs to `WEBHOOK_TARGET_URL` (both read from `.env` settings).
->    - HTTP `2xx`: mark `SUCCESS`, record the response code.
->    - Network error, timeout, `5xx`, or `429`: retry with backoff `15s, 60s, 300s, 900s` while `attempt_count < 5`, then mark `FAILED`.
->    - Any other `4xx`: mark `FAILED` immediately, no retry.
+> 1. **Delivery:** Send in the background after the change commits. Retry on network failure, timeout, server error, or rate limiting, up to 5 attempts with growing delays. Do not retry other client errors.
+> 2. **Authenticity:** Sign each event with `HMAC-SHA256` and include a timestamp, so the partner can check origin and freshness. Give each event a unique id so a retry is recognisable as the same event.
+> 3. **Content:** The order, its old and new status, and when it changed.
+> 4. **Audit:** Record every attempt and its outcome, so support can see whether and when the partner was notified.
+> 5. **Configuration:** One partner. Its URL and secret come from the service's existing configuration mechanism.
 > </task>
 >
 > <constraints>
-> - **Stack:** FastAPI, Async SQLAlchemy 2.0, PostgreSQL, `arq` on Redis, `httpx.AsyncClient(timeout=10.0)`; no new external packages.
-> - **Latency:** Order status requests must not wait on the partner call.
-> - **Non-Goals (do NOT do):** no `webhook_endpoints` table or CRUD endpoints; do not touch or refactor the payment module/service; no synchronous outbound HTTP inside the order request cycle.
-> - **Failure modes to prevent:** never log or persist `WEBHOOK_SECRET` in plaintext; sign the exact serialized UTF-8 bytes sent over the wire so key ordering cannot break the signature; keep delivery idempotent per `event_id` so retries never create duplicate partner-side events.
+> - **Latency:** Order status requests must not wait on the partner.
+> - **Non-Goals (do NOT do):** no management of multiple partners or endpoints; do not touch the payment service; no synchronous call to the partner inside an order request.
+> - **Failure modes to prevent:** the partner receiving duplicate events; an order request blocked by a slow partner.
+> - Where details are not specified here (names, data layout, exact timings, request timeout), choose what fits the existing codebase and its conventions.
 > </constraints>
 >
 > <acceptance_criteria>
-> - [ ] `X-Webhook-Signature` matches `HMAC-SHA256(secret, "{timestamp}.{raw_body}")`.
-> - [ ] A `200` response sets `status = SUCCESS` with `attempt_count == 1`.
-> - [ ] A `500` or timeout retries up to 5 attempts, then sets `FAILED`.
-> - [ ] A `400` sets `FAILED` immediately with zero retries.
-> - [ ] Order status requests do not wait for the webhook call.
-> - [ ] All new and existing `pytest` suites pass with zero errors.
+> - [ ] The partner can verify each event's signature and timestamp.
+> - [ ] A successful delivery is recorded as delivered after one attempt.
+> - [ ] A server error or timeout is retried up to 5 attempts, then recorded as failed.
+> - [ ] A non-retryable client error is recorded as failed immediately, with no retry.
+> - [ ] Order status requests do not wait for the partner call.
+> - [ ] The project's existing tests pass, and the new behaviour is covered by tests.
 > </acceptance_criteria>
 > ````
+>
+> The prompt leaves out, on purpose, what the scan found (stack, modules, worker setup) and the design details the user did not decide (table and field names, header names, timings). The agent finds or chooses those inside the repo.
 >
 > Would you like to adjust any section or save this prompt to a file (e.g., `.temp/webhook-prompt.md`)?

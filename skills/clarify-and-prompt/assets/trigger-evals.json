@@ -19,7 +19,9 @@
     "Generated prompt contains no role or persona line (e.g. 'You are a ...')",
     "Generated prompt contains no 'as discussed', 'previously', 'continuing from', or 'handoff'",
     "<context> is written as prose paragraphs, not a file-path or code inventory",
-    "Interview has 3-5 questions per round, at most 2 rounds, each with a recommended default",
+    "Generated prompt states the idea (what and why) and the user's own decisions; it contains no file paths, module/class/table/field names, stack or version lists, or code-level descriptions taken from a workspace scan",
+    "Generated prompt contains no design details (schemas, field or header names, timings, library picks) the user did not decide; the Phase 3 summary lists them under 'Left to the agent'",
+    "Interview has 3-5 questions in round 1 and at most 3 in an optional round 2, each with a recommended default",
     "<constraints> lists Non-Goals; <acceptance_criteria> (when used) lists testable checks"
   ]
 }

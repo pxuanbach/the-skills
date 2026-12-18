@@ -13,7 +13,7 @@ Before choosing a framework, answer two questions internally:
 1. **What domain is this?** Coding/bugfix, architecture, research, writing, operations, game design, business process — the domain decides which question bank and blueprint apply.
 2. **What is the real problem behind the request?** Requests arrive as proposed solutions ("add a webhook", "build a dashboard"). Ask what breaks, who feels it, and what changes if the request is never implemented. If the answer is still the requested feature, dig one level deeper with 5 Whys before proceeding.
 
-Also decide where the context lives. **Do not read workspace files unless the user authorises it.** Ask once: *"Should I scan this project for context, or is the problem outside this workspace?"* If they decline, ask them to describe or paste the relevant facts.
+Also decide where the context lives. **Do not read workspace files unless the user authorises it.** Ask once: *"Should I scan this project for context, or is the problem outside this workspace?"* If they decline, ask them to describe or paste the relevant facts. If they accept, use what you read to sharpen questions and test feasibility; it is interview material and does not go into the final prompt, which states the idea and the user's decisions only (see the Altitude Filter in `SKILL.md`).
 
 The frameworks below are tools for this framing, not a menu to present to the user.
 
