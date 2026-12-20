@@ -14,6 +14,7 @@ This guide covers how to decide which key points of a text get a diagram, which 
 7. Principles behind the design (7b. Verify checklist)
 8. Anti-patterns
 9. Content the template cannot draw yet
+10. Symbolic motion scenes (hand-built)
 
 ## 1. When a key point deserves a diagram
 
@@ -56,7 +57,7 @@ Motion-design practice (short design-led motion graphics) works in four passes, 
 - **Value, then meaning.** The part appears first and the caption lands after it (the template delays the caption slightly). Write the caption to explain what the reader just saw, not to name it.
 - **Ground it in the source.** Every part is a real component, party, or status the text names, using the text's own word for it. Put a section ref on every step that rests on one passage.
 
-**Build: JSON only.** Colors, shapes, and motion come from the template. Do not look for a way to add your own styling; ask whether the structure (`shape`, `tone`, `lanes`, `style`) says it.
+**Build: JSON only.** Colors, shapes, and motion come from the template. Do not look for a way to add your own styling; ask whether the structure (`shape`, `tone`, `lanes`, `style`) says it. The one exception is a symbolic motion scene (section 10), and only when the reader asked for a more visual picture or the point is how the data itself changes shape.
 
 **Verify: look at the page.** Run `node <skill-dir>/scripts/snapshot.mjs <page.html>` and open the PNGs at both widths (see section 7b). It also reports labels that sit on a node or on each other, and a callout that covers the part it explains.
 
@@ -96,7 +97,7 @@ Understanding the text is not enough to draw it. Before picking a type, name the
 | Blocked or forbidden route (a rejected request, a denied access, a bypass that is not allowed) | `flow` edge with `blocked: true` | The line stops at a bar short of the node it may not enter; its label says why | The blocked line visibly rejoins the allowed path |
 | Two forces in conflict | `compare` (one state per side) or `tone: "bad"` on the clashing edge | The difference between the states | Color alone tells the sides apart |
 
-Use one pattern per diagram. A second pattern may lend one part (a gauge inside a cause and effect chain); if both need full treatment, draw two diagrams. A pattern not in the table usually means the point is a statement, not a mechanism: write it as text. Do not swap the source's parts for a metaphor (traffic, water pipes). The fidelity rules (section 6) still hold: every node is something the text names.
+Use one pattern per diagram. A second pattern may lend one part (a gauge inside a cause and effect chain); if both need full treatment, draw two diagrams. A pattern not in the table usually means the point is a statement, not a mechanism: write it as text. Do not swap the source's parts for a metaphor (traffic, water pipes). A pictogram of the data's own form (a document with lines, score bars, a heatmap) is not such a metaphor; section 10 covers it. The fidelity rules (section 6) still hold: every node is something the text names.
 
 ## 3. Recipes by type
 
@@ -180,7 +181,7 @@ The template's motion is fixed and reader-paced. You steer it only through struc
 | Parts fade | Not active yet, or no longer in play | Leave them out of `show`, or out of a state's `edges` |
 | An arrow curves back under the row | Return, retry, or feedback | An edge to an earlier column |
 
-Not supported on purpose: shaking, bouncing, and glow (they signal urgency without saying what is wrong), continuous particle streams and looping motion (they pull the eye away from the caption, and the research in section 7 finds no gain), camera zoom (a diagram small enough to read whole needs none; split it instead), and video. Nothing loops and nothing autoplays, and under reduced motion only the highlight remains. Motion that marks everything marks nothing.
+Not supported on purpose: shaking, bouncing, and glow (they signal urgency without saying what is wrong), continuous particle streams and looping motion (they pull the eye away from the caption, and the research in section 7 finds no gain), camera zoom (a diagram small enough to read whole needs none; split it instead), and video. Nothing loops and nothing autoplays, and under reduced motion only the highlight remains. Motion that marks everything marks nothing. These limits are for JSON diagrams; a hand-built scene follows the stricter grammar in section 10.
 
 ## 4. Writing the steps
 
@@ -251,7 +252,7 @@ After `snapshot.mjs`, fix every collision it reports (labels on nodes or on each
 - The first frame (whole picture) tells the structure without any step: boxes are readable and no label overlaps another.
 - The dominant idea is the only colored part by the last step.
 - Each gauge reads at a glance: the full part and the idle part are clearly different, and a gauge whose number the text gives prints it.
-- No meaning rests on color alone: every red or green part also has a word for its state in its label, `sub`, or caption.
+- No meaning rests on color alone: every vermilion or blue part also has a word for its state in its label, `sub`, or caption.
 - Remove test: could a node go, or two merge, or an arrow go because the layout already says it? If yes, do it. The diagram is done when nothing can be removed.
 - Text is at least legible at 390 px; nothing is cut off or overflows sideways.
 - The caption callout does not cover the part it explains.
@@ -265,6 +266,10 @@ If a check fails, change the JSON (merge nodes, shorten labels, split the diagra
 |---|---|---|
 | Boxes that restate the paragraph above them | The reader learns nothing new from the picture | Show the example, the parties, or the difference between states |
 | Captions that only name the box ("This is the gateway") | The reader can see that; the step explains nothing | Say what happens there and why it matters |
+| Boxes holding a sentence in `sub`, or edge labels longer than 2 words, to show detail | The picture becomes a second copy of the body or a table, and is read, not seen | Keep the detail in the body or a tier 3 table; if the detail is how data changes shape, draw a scene (section 10) |
+| Boxes that light up in turn while nothing travels | The reader sees order, not transformation | Make the data itself move between stages (section 10) |
+| A symbol, chip, or code (A1, a colored dot) with no legend under the picture | The reader asks "what is A2?" and the picture stops working | Every symbol that does not explain itself gets a line in the figure caption |
+| Two motions for one meaning, or one motion for two meanings | The reader cannot learn the grammar | One motion per meaning, from the table in section 10.4 |
 
 ## 9. Content the template cannot draw yet
 
@@ -277,3 +282,143 @@ Fall back, and say so in your handover if the content would clearly benefit from
 | Decision tree deeper than one branch | `flow` for the first decision; the rest as group items |
 | Matrix (many options by many criteria) | Table with search and sort |
 | Map or geography | Table by region; a `bar` chart if there is one measure |
+
+## 10. Symbolic motion scenes (hand-built)
+
+A JSON diagram shows **which stage does what**. A scene shows **what the data looks like at each stage and how it changes shape on the way**. Use a scene when:
+
+- the reader says the diagram is too simple or asks to see the input and how it is transformed, or asks for pictures instead of text, or for more motion; or
+- the key point is a transformation the boxes can only name (a text cut into chunks, scored, filtered, masked).
+
+A scene is hand-written SVG animated with the Web Animations API, injected into the built page (10.8). It costs about an hour per scene, so a page gets at most 2. Keep every other diagram in JSON.
+
+### 10.1 Draw the data, not the step name
+
+- Each stage shows the data **as it looks there**: the input is a document with lines; chunks are short bars; scores are progress bars; attention is a strip of cells shaded by weight; the result is the same document with a black bar over the masked line.
+- The stage name is a 1 or 2 word label under the stage, never a sentence inside it.
+- Draw the parties as simple glyphs: a robot for an agent, a person for a user, a box with rows for a server, a cylinder for a store.
+
+### 10.2 One object carries the story, in one color
+
+The part that matters (the payload, the failing request, the order) keeps **one color at every stage**, and it **travels**: it flies from the document into its chunk, the chunk flies and stretches into the attention strip, the cut segment drops and flies into the checker. The eye follows one red thing from left to right. A box that only lights up is not enough.
+
+### 10.3 Glyph vocabulary for mechanisms
+
+| Mechanism | Glyph |
+|---|---|
+| Threshold or filter | A dashed vertical line with its value (`0.65`) over score bars; what stays below fades and drops |
+| Scoring or ranking | Progress bars that grow to their value |
+| Attention or focus | An eye with rays onto a strip of cells shaded by weight |
+| Cutting or selecting a span | Two dashed cut lines, then the span drops out |
+| Judgement or classification | A shield, a scan line passing over it, then a ✗ or ✓ badge |
+| Masking or redaction | A black bar that sweeps left to right over the part |
+| Something left behind or leaked | The leftover part shakes, a ❗ badge pops, a ring spreads from it |
+| Alternative route | A dashed curve with a small token running along it |
+| An actor acting on a stage (an attack, a team, a rule) | A small chip (`A1`) placed on the stage it acts on, explained in the legend |
+
+Four colors only, by meaning, from the template's CSS variables so light and dark themes both work: `--bad` (malicious, flagged), `--good` (safe, normal path), `--ink` (masked, removed), `--ink-3` (benign data, background). Stage backgrounds are a pale tint of `--ink-3`.
+
+### 10.4 Motion grammar: one motion, one meaning
+
+| Motion | Means | Timing |
+|---|---|---|
+| Fly (translate and scale to the next stage) | Data passes to the next stage | 600 to 700 ms, ease in-out |
+| Grow (scaleX or scaleY from 0) | Created, or scored | 300 to 850 ms, slight overshoot for scores |
+| Fade and drop 5 px | Filtered out | 500 ms, staggered 60 to 70 ms |
+| Pulse twice | Selected, look here | 450 ms × 2 |
+| Pop (scale 0, 1.25, 1) | A verdict or a label appears | 450 ms |
+| Scan (a line passes and returns) | Being checked | 650 ms, there and back |
+| Shake sideways | Rejected, or left behind | 400 ms; only for these two meanings |
+| Draw a line (dash offset 1 to 0) | A connection opens | 250 to 400 ms |
+| Token along a path | Travels another route | 650 to 1700 ms |
+
+Parts of the same kind start 40 to 120 ms apart, not together. Beats follow cause and effect, with 250 to 800 ms of rest between groups. A whole scene runs 15 to 30 seconds.
+
+### 10.5 Script structure
+
+1. Set the scene: the input appears.
+2. Main path: one group of beats per stage, each "arrives, is processed, leaves".
+3. The other case (if the text has one): dim the main path to about 12 % and play the alternative route alone.
+4. Return to the complete picture.
+
+A comparison scene (two formats, before and after) puts two pairs side by side with **the same layout**; the one difference is the only part with its own motion.
+
+### 10.6 Rest state, autoplay, reduced motion
+
+- When not playing, the scene shows its **complete final state**: readable, printable, and what reduced-motion readers get.
+- It plays **once** when 50 % of it scrolls into view, and a ↻ button replays it. It never loops.
+- Under `prefers-reduced-motion: reduce` it only shows the final state.
+- Replay rebuilds the SVG from scratch and cancels the previous run, so a replay in the middle never stacks animations.
+
+### 10.7 Text budget and the caption
+
+- Inside the picture: stage labels, the one number that decides the outcome, and chips. Nothing else.
+- Under the picture, a `figcaption`:
+  - one paragraph that says what the picture shows, in reading order, with the stage names in bold;
+  - one legend line for every chip or symbol that does not explain itself (`A1 XML distraction · A2 long dilution`).
+- The caption does not repeat sentences from the body or a table. It is written in every page language (10.8).
+
+### 10.8 Building it
+
+The template does not render scenes, so they live in one script, `illustrations.js`, next to the page JSON, and a wrapper injects it after each build:
+
+```bash
+node <skill-dir>/scripts/build.mjs page.json page.html --source source.md
+node -e 'const fs=require("fs");let h=fs.readFileSync("page.html","utf8");const js=fs.readFileSync("illustrations.js","utf8").replace(/<\/script/gi,"<\\/script");const i=h.lastIndexOf("</body>");fs.writeFileSync("page.html",h.slice(0,i)+"<script>\n"+js+"\n</script>\n"+h.slice(i));'
+```
+
+Always rebuild with the wrapper; `build.mjs` alone drops the scenes. Remove the JSON `diagram` that the scene replaces.
+
+Script skeleton:
+
+```js
+(function () {
+  var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function Runner(fast) { this.fast = fast; this.dead = false; }
+  Runner.prototype.a = function (node, frames, o) {          // one beat
+    o = Object.assign({ duration: 600, fill: "forwards", easing: "cubic-bezier(.2,.8,.2,1)" }, o);
+    if (this.fast) { o.duration = 1; o.delay = 0; o.iterations = 1; }
+    var self = this;
+    return node.animate(frames, o).finished.then(function () { if (self.dead) throw "stop"; });
+  };
+  Runner.prototype.wait = function (ms) { var s = this; return new Promise(function (ok, no) { setTimeout(function () { s.dead ? no("stop") : ok(); }, s.fast ? 0 : ms); }); };
+  // draw(svg) builds the glyphs and returns handles; play(S, R) is the script: hide, then await R.a(...) beats.
+  // In fast mode play() leaves the final state, which is the rest state.
+  function mount(article, draw, play, caption) {
+    var fig = document.createElement("figure"), R;
+    function start(fast) { if (R) R.dead = true; /* remove old svg, create a new one */ var S = draw(svg); R = new Runner(fast); play(S, R).catch(function () {}); }
+    // add the ↻ button and the figcaption, start(true), and on the first 50 % intersection start(false) unless REDUCED
+  }
+  // The template redraws the page when the language changes: a MutationObserver re-mounts each scene
+  // into its insight (id "ins-<insight id>", after ".claim.body") whenever it is missing.
+})();
+```
+
+Technical rules:
+
+- One fixed `viewBox` (960 × 240 to 290), stages left to right, each in a pale rounded lane. On phones keep `min-width: 620px` and let the figure scroll sideways; do not restack.
+- Give scaled elements `transform-box: fill-box` and an explicit `transform-origin` (center, or left for bars and redaction). Without it, a scale grows from the SVG origin and the part jumps.
+- An arrow drawn by dash offset also hides its marker: start it at `opacity: 0` and include `opacity: 1` in the draw keyframes, or the arrowhead shows before its line.
+- Read the decimal separator from `document.documentElement.lang` (`0,65` in Vietnamese) and keep every caption string per language.
+
+### 10.9 What a scene must still give the reader
+
+A scene steps outside the build, so it loses checks a JSON diagram gets for free. Put them back by hand:
+
+| JSON diagrams get | A scene must |
+|---|---|
+| Ref chips | Name the source section in the caption, or add the ref chips the page uses |
+| `kind` label | Say in the caption whether the picture is the author's mechanism or your illustration, and that shading and bar lengths are qualitative unless the text gives the numbers |
+| "Show as steps" and the screen-reader step list | Set `role="img"` and an `aria-label` that lists the stages; the caption carries the explanation |
+| Number check | Use only numbers that appear in the source, and list them in the claim audit |
+| Translation overlay | Hold the caption and legend for every page language |
+
+### 10.10 Verify a scene
+
+`snapshot.mjs` does not step through scenes. With Playwright, scroll each figure into view and save a screenshot every 2.5 to 3 seconds through the whole run, then lay the frames out as a contact sheet and check:
+
+- each beat happens in order and lands where it should (a part that flies ends exactly on its target);
+- no arrowhead, badge, or token shows before its beat;
+- the alternative-route beat changes what it claims to change (filtered bars drop below the threshold, the flagged color goes neutral);
+- the rest state (reduced motion) is complete and readable in every page language, with no console errors;
+- the caption explains every symbol in the picture.

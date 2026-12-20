@@ -1,0 +1,391 @@
+{
+  "meta": {
+    "title": "API performance in November 2026: slower and more errors, mostly in payment and search",
+    "subtitle": "Readable version of the Orbit Shop performance report (simulated data).",
+    "source": {
+      "kind": "AI-generated performance report",
+      "date": "Nov 2026"
+    }
+  },
+  "tldr": "November missed both SLOs: p95 reached **412 ms** (SLO 350 ms) and the error rate reached **0.82%** (SLO 0.5%). The cause sits in 5 endpoints of payment, search and stock reservation, not in the whole system.",
+  "decision": {
+    "text": "First, decouple the payment gateway call from `POST /payment/confirm`: this endpoint is both the slowest (1840 ms) and the one with the most errors (2.9%)."
+  },
+  "stats": [
+    {
+      "value": "412 ms",
+      "label": "System-wide p95, SLO 350 ms",
+      "note": "October: 287 ms"
+    },
+    {
+      "value": "0.82%",
+      "label": "Error rate, SLO 0.5%",
+      "note": "October: 0.41%"
+    },
+    {
+      "value": "61%",
+      "label": "Share of the waiting time in 5 endpoints",
+      "note": "They carry only 12% of requests"
+    },
+    {
+      "value": "18,400 USD",
+      "label": "Infrastructure cost",
+      "note": "Up 12%"
+    }
+  ],
+  "findings": [
+    {
+      "text": "p95 rose every week, from 291 ms to 412 ms, while p50 barely moved: the problem is in the tail."
+    },
+    {
+      "text": "Checkout errors are 2.4%, mostly 504 Gateway Timeout on calls to the payment gateway."
+    },
+    {
+      "text": "Search slowed down after the index grew from 1.2 million to 1.9 million items."
+    },
+    {
+      "text": "The synchronous dependency on the payment gateway is the biggest risk: it causes both the latency and the errors, and during the Nov 14 incident the error rate of `POST /payment/confirm` reached 18%."
+    },
+    {
+      "text": "The Nov 6 search figures may be too low because logs are missing."
+    }
+  ],
+  "insights": [
+    {
+      "title": "The system is not slow everywhere: 5 endpoints take 61% of the waiting time",
+      "body": "p50 rose only from 74 ms to 79 ms, but p95 rose 43.6%. Most requests are still fast; a small group of endpoints pulls the tail up.",
+      "chart": {
+        "title": "p95 of the 5 slowest endpoints",
+        "unit": "ms",
+        "highlight": [
+          "POST /payment/confirm"
+        ],
+        "data": [
+          {
+            "label": "POST /payment/confirm"
+          },
+          {
+            "label": "GET /search"
+          },
+          {
+            "label": "POST /checkout"
+          },
+          {
+            "label": "GET /search/facets"
+          },
+          {
+            "label": "POST /stock/reserve"
+          }
+        ],
+        "note": "The 350 ms SLO line is almost 3 times lower than even the fifth-slowest endpoint."
+      },
+      "so_what": "Tuning the whole system would cost a lot and help little. Fixing exactly these 5 endpoints is enough to bring p95 close to the SLO.",
+      "evidence": [
+        {
+          "text": "5 endpoints take 61% of the waiting time but only 12% of requests"
+        },
+        {
+          "text": "Per-endpoint figures in the appendix"
+        }
+      ],
+      "next": "Assign an owner to each endpoint on this list of 5."
+    },
+    {
+      "title": "Latency grew week by week, not from a single incident",
+      "body": "p95 rose for 5 weeks in a row. This pattern fits a search index that keeps growing better than it fits one bad deploy.",
+      "chart": {
+        "title": "System-wide p95 by week",
+        "unit": "ms",
+        "x": [
+          "Week 44",
+          "Week 45",
+          "Week 46",
+          "Week 47",
+          "Week 48"
+        ],
+        "series": [
+          {
+            "name": "p95"
+          }
+        ]
+      },
+      "so_what": "Left alone, p95 will most likely keep rising with the number of products.",
+      "evidence": [
+        {
+          "text": "Weekly p95: 291, 318, 356, 398, 412 ms"
+        },
+        {
+          "text": "The index grew from 1.2 million to 1.9 million items"
+        }
+      ],
+      "next": "Compare the p95 line with the daily number of index items to confirm."
+    },
+    {
+      "title": "The payment gateway is the shared bottleneck for latency and errors",
+      "body": "`POST /payment/confirm` is the slowest endpoint and has the most errors, and 68% of checkout errors are 504 timeouts. The 2000 ms timeout is almost equal to this endpoint's own p95 (1840 ms), so every small slowdown at the payment gateway gets the request cut.",
+      "so_what": "This is the path that earns revenue. On Nov 14 its error rate reached 18%.",
+      "evidence": [
+        {
+          "text": "2.9% errors on POST /payment/confirm, 504 is 68% of checkout errors"
+        },
+        {
+          "text": "A 2 hour 10 minute degradation on Nov 14"
+        }
+      ],
+      "next": "Move payment confirmation to an async webhook, as in the first recommendation.",
+      "diagram": {
+        "title": "Why POST /payment/confirm often returns 504",
+        "actors": [
+          {
+            "label": "App"
+          },
+          {
+            "label": "API gateway"
+          },
+          {
+            "label": "Payment gateway"
+          }
+        ],
+        "messages": [
+          {
+            "label": "POST /payment/confirm",
+            "note": "The user confirms the payment and the request goes through the API gateway."
+          },
+          {
+            "label": "waits up to 2000 ms",
+            "note": "The gateway calls the external payment gateway with a 2000 ms timeout on every call."
+          },
+          {
+            "label": "p95: 1840 ms",
+            "note": "The endpoint's p95 is 1840 ms, mostly time spent waiting for the payment gateway, so very little room is left before the timeout."
+          },
+          {
+            "label": "504 Gateway Timeout",
+            "note": "A little more delay and the gateway cuts the request and returns 504. This error is 68% of checkout errors."
+          }
+        ]
+      }
+    },
+    {
+      "title": "Cost rose mainly because of the search cluster and Black Friday bandwidth",
+      "body": "Search is the most expensive service at 6,300 USD, after 2 nodes were added to the search cluster. The report adds that Black Friday bandwidth is the second source of the increase.",
+      "chart": {
+        "title": "Infrastructure cost by service",
+        "unit": "USD",
+        "data": [
+          {
+            "label": "search"
+          },
+          {
+            "label": "checkout"
+          },
+          {
+            "label": "catalog"
+          },
+          {
+            "label": "inventory"
+          },
+          {
+            "label": "account + notify"
+          }
+        ],
+        "derivation": "account 1,500 + notify 1,000 USD, merged so the chart has 5 parts"
+      },
+      "so_what": "Tuning the index could cut both latency and cost.",
+      "evidence": [
+        {
+          "text": "Total 18,400 USD, up 12%"
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "title": "The report's four recommendations",
+      "summary": "Ordered by impact on the SLOs. The improvements are estimates and have not been tested.",
+      "items": [
+        {
+          "title": "Make payment async",
+          "text": "Return a provisional result, confirm through a webhook, and retry with a limit for `POST /payment/confirm`."
+        },
+        {
+          "title": "Tune the search index",
+          "text": "Re-shard it, cache the common facets, and limit the number of facets returned by default."
+        },
+        {
+          "title": "Fix the stock reservation error mapping",
+          "text": "Return a real 409 instead of 500 for `POST /stock/reserve`, and add optimistic locking."
+        },
+        {
+          "title": "Load test before promotions",
+          "text": "Use a factor of at least 3.5 times average traffic, based on the 3.1 times peak of Black Friday."
+        }
+      ],
+      "diagram": {
+        "title": "Recommendation 1: the app no longer waits for the payment gateway",
+        "note": "The level bar in the POST /payment/confirm box is the time the app has to wait. In step 1 it is 1840/2000 ms as in the report; in the later steps it is a qualitative illustration, because the report has not measured the new design.",
+        "nodes": [
+          {
+            "label": "App"
+          },
+          {
+            "label": "POST /payment/confirm",
+            "sub": "app waits"
+          },
+          {
+            "label": "Payment gateway"
+          },
+          {
+            "label": "Confirm by webhook",
+            "sub": "limited retry"
+          }
+        ],
+        "edges": [
+          {
+            "label": "confirm"
+          },
+          {
+            "label": "provisional result"
+          },
+          {
+            "label": "async call"
+          },
+          {
+            "label": "result"
+          }
+        ],
+        "steps": [
+          {
+            "caption": "Today the app waits while the gateway calls the payment gateway: p95 is 1840 ms, close to the 2000 ms timeout."
+          },
+          {
+            "caption": "With the recommendation, the endpoint returns a provisional result at once, so the app no longer waits for the payment gateway."
+          },
+          {
+            "caption": "The call to the payment gateway runs async, separate from the user's request."
+          },
+          {
+            "caption": "The final result comes back through the webhook, with a limited retry when the call fails."
+          }
+        ]
+      }
+    },
+    {
+      "title": "Three incidents in the month",
+      "summary": "None took the system down, but Nov 14 hit payment directly.",
+      "chart": {
+        "events": [
+          {
+            "date": "Nov 6",
+            "title": "Search lost its connection to the index",
+            "text": "47 minutes, and the logs are incomplete."
+          },
+          {
+            "date": "Nov 14",
+            "title": "Payment gateway degraded",
+            "text": "2 hours 10 minutes, errors on POST /payment/confirm reached 18%."
+          },
+          {
+            "date": "Nov 27",
+            "title": "Black Friday",
+            "text": "Traffic was 3.1 times normal, and checkout p95 reached 2350 ms for 3 hours."
+          }
+        ]
+      }
+    },
+    {
+      "title": "Errors by service",
+      "summary": "Checkout and inventory miss the SLO; the other four services are under 0.3%.",
+      "table": {
+        "columns": [
+          {
+            "label": "Service"
+          },
+          {
+            "label": "Error rate (%)"
+          },
+          {
+            "label": "Main cause"
+          }
+        ],
+        "rows": [
+          [
+            "checkout",
+            2.4,
+            "504 timeouts on the call to the payment gateway"
+          ],
+          [
+            "inventory",
+            1.1,
+            "409 turned into 500 at POST /stock/reserve"
+          ],
+          [
+            "the other 4 services",
+            "< 0.3",
+            "Nothing stands out"
+          ]
+        ]
+      }
+    },
+    {
+      "title": "How are the numbers computed, and why does a 409 count as an error?",
+      "summary": "Only 5xx responses are errors; at inventory the gateway turns a 409 into a 500, so that error is counted.",
+      "items": [
+        {
+          "title": "Latency is p95 over every request in the period, measured at the gateway",
+          "text": "p50 and p95 are computed per endpoint over all requests in the period, not by averaging daily values. Because they are measured at the gateway, they include the internal network time between the gateway and the service."
+        },
+        {
+          "title": "Only 5xx responses are errors, because most 4xx come from clients sending bad data",
+          "text": "The error rate is the number of 5xx responses divided by total requests. The two SLO thresholds that decide pass or fail are p95 under 350 ms and errors under 0.5%."
+        }
+      ],
+      "examples": [
+        {
+          "title": "One 409 at inventory",
+          "text": "When two orders hold the same SKU, POST /stock/reserve gets a 409 Conflict. If the response stayed 409 it would be a 4xx and would not count as an error. The gateway turns it into a 500, so it counts. The inventory errors come mostly from this endpoint (1.7%)."
+        }
+      ]
+    }
+  ],
+  "caveats": [
+    {
+      "text": "About 47 minutes of search logs are missing on Nov 6."
+    },
+    {
+      "text": "There is no browser or mobile app latency, so the figures do not show what users really experience."
+    },
+    {
+      "text": "The improvements from the recommendations are qualitative estimates and have not been verified."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "p95",
+      "definition": "95% of requests are faster than this. It reflects the experience of the slowest group of users."
+    },
+    {
+      "term": "SLO",
+      "definition": "The service quality target the team commits to, for example p95 under 350 ms.",
+      "full": "Service Level Objective"
+    },
+    {
+      "term": "504 Gateway Timeout",
+      "definition": "The gateway waited too long for the service behind it and cut the request."
+    },
+    {
+      "term": "POST",
+      "definition": "An HTTP request type used to send data to a server, for example to create an order."
+    },
+    {
+      "term": "USD",
+      "full": "United States Dollar",
+      "definition": "The United States dollar."
+    },
+    {
+      "term": "API",
+      "full": "Application Programming Interface",
+      "definition": "A door for other programs to call the system's functions, here the endpoints of Orbit Shop."
+    }
+  ]
+}

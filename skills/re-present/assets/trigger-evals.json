@@ -30,6 +30,10 @@
       "should_trigger": true
     },
     {
+      "prompt": "Re-present this long RFC for my team, in English and Japanese, so each person can read it in their language.",
+      "should_trigger": true
+    },
+    {
       "prompt": "Critique the methodology of this arXiv paper using PACES.",
       "should_trigger": false,
       "reason": "paper critique, use read-paper"
@@ -55,6 +59,11 @@
       "reason": "translation only"
     },
     {
+      "prompt": "Translate this 30-page report into Vietnamese and keep the formatting.",
+      "should_trigger": false,
+      "reason": "translation only; re-present adds translations to a re-presented page, it is not a translator"
+    },
+    {
       "prompt": "Draw a sequence diagram for the login flow in my codebase.",
       "should_trigger": false,
       "reason": "no long text to re-present; a diagram request on its own"
@@ -76,7 +85,10 @@
     "Each mechanism, interaction, or change of state among the key points has a flow, sequence, or compare diagram (1 to 3 per page; a technical document follows the next check), every node comes from the text, and each step has a caption",
     "Every abbreviation in tiers 1-3 has a glossary entry (the build prints no \"no glossary entry\" warning), and abbreviations have a \"full\" form",
     "Charts are used only for comparison, share, trend or sequence; no dual axes; no invented data points",
-    "Page text is in the user's language; code, names and the verbatim source stay in the original",
+    "The agent asked which languages the page should offer (or the request named them) before writing; with no way to ask, it used the user's language",
+    "The first language chosen is meta.language and the page's own fields; every other language is in translations (an object or an include of a --skeleton file), the page opens in the first language and shows a language switch",
+    "Each translation keeps the first language's numbers, hedges, names and list lengths; its glossary has translated definitions; the bar chart highlight matches the translated labels; a language other than en, vi, ja has meta.labels; build.mjs prints no warnings about fields missing from a translation",
+    "Code, names and the verbatim source (tier 4) stay in the original in every language",
     "The reply gives the file path, the tldr, the caveat count, and the audit result (claims audited, changed), without pasting the page content",
     "The claim audit was done before the build: each claim was checked against the source sections in its refs, overstated or mislabeled claims were fixed, and meta.audit records the counts (claims meets the minimum in data-schema.md); build.mjs fails without it",
     "For a technical document, the data flows, call sequences, status lifecycles, or layers the text describes each have a diagram (2 to 5 per page): data stores use shape store, outside parties use shape external, async or return flows are dashed, and no component is added that the text does not name",

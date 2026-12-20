@@ -1064,5 +1064,8 @@
     ]
    }
   ]
+ },
+ "translations": {
+  "en": { "include": "sample-page.en.json" }
  }
 }

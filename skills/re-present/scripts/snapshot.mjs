@@ -5,7 +5,7 @@
 //
 // For every diagram on the page it steps through each frame at a laptop width (1100 px)
 // and a phone width (390 px), saves one PNG per frame, and reports console errors and
-// horizontal overflow. It also measures each frame for collisions: an edge label on a node,
+// horizontal overflow. A page with translations is measured in every language (?lang=<code>), and the PNGs are prefixed with the code. It also measures each frame for collisions: an edge label on a node,
 // two labels on each other, an arrow passing behind a node it does not join, and the step
 // callout covering a lit node. Open the PNGs and check them against the list in
 // references/illustration-guide.md section 7b. Needs Playwright (npm i -g playwright);
@@ -59,12 +59,21 @@ function collisions(fig) {
 fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
 let problems = 0;
-for (const [label, width] of [["wide", 1100], ["phone", 390]]) {
+// A page with translations has a language picker; every language is measured, because translated labels change length.
+const langs = await (async () => {
+  const p = await browser.newPage();
+  await p.goto(pathToFileURL(page).href);
+  const codes = await p.$$eval(".lang-pick option", (o) => o.map((x) => x.value));
+  await p.close();
+  return codes.length > 1 ? codes : [null];
+})();
+for (const code of langs) for (const [label, width] of [["wide", 1100], ["phone", 390]]) {
+  const pre = code ? `${code}-` : "", at = code ? ` [${code}]` : "";
   const p = await browser.newPage({ viewport: { width, height: 900 } });
   const errs = [];
   p.on("pageerror", (e) => errs.push(String(e)));
   p.on("console", (m) => m.type() === "error" && errs.push(m.text()));
-  await p.goto(pathToFileURL(page).href);
+  await p.goto(pathToFileURL(page).href + (code && code !== langs[0] ? `?lang=${code}` : ""));
   await p.waitForTimeout(400);
   const n = await p.locator(".dg").count();
   for (let i = 0; i < n; i++) {
@@ -73,8 +82,8 @@ for (const [label, width] of [["wide", 1100], ["phone", 390]]) {
     const seen = new Set();
     const shot = async (tag) => {
       await p.waitForTimeout(1000);
-      await dg.screenshot({ path: path.join(out, `d${i + 1}-${label}-${tag}.png`) });
-      for (const msg of await dg.evaluate(collisions)) if (!seen.has(msg)) { seen.add(msg); problems++; console.log(`WARN   diagram ${i + 1} at ${width}px (${tag}): ${msg}`); }
+      await dg.screenshot({ path: path.join(out, `${pre}d${i + 1}-${label}-${tag}.png`) });
+      for (const msg of await dg.evaluate(collisions)) if (!seen.has(msg)) { seen.add(msg); problems++; console.log(`WARN   diagram ${i + 1}${at} at ${width}px (${tag}): ${msg}`); }
     };
     await shot("whole");
     // Stable class hooks, not button text: the label changes with meta.language and meta.labels.
@@ -89,12 +98,12 @@ for (const [label, width] of [["wide", 1100], ["phone", 390]]) {
       for (let k = 1; k < nt; k++) { await tabs.nth(k).click(); await shot(`step${k}`); taken++; }
     }
     const listed = await dg.locator(".dg-steps li").count();
-    if (listed > 1 && taken < listed - 1) { problems++; console.log(`WARN   diagram ${i + 1} at ${width}px: captured ${taken} step(s) but the page lists ${listed}; the step controls may not have been found`); }
+    if (listed > 1 && taken < listed - 1) { problems++; console.log(`WARN   diagram ${i + 1}${at} at ${width}px: captured ${taken} step(s) but the page lists ${listed}; the step controls may not have been found`); }
     const over = await dg.evaluate((el) => el.scrollWidth > el.clientWidth + 2);
-    if (over) { problems++; console.log(`WARN   diagram ${i + 1} at ${width}px overflows horizontally`); }
+    if (over) { problems++; console.log(`WARN   diagram ${i + 1}${at} at ${width}px overflows horizontally`); }
   }
-  if (errs.length) { problems++; console.log(`ERROR  console errors at ${width}px:\n  ${errs.join("\n  ")}`); }
-  console.log(`OK     ${label} (${width}px): ${n} diagram(s)`);
+  if (errs.length) { problems++; console.log(`ERROR  console errors${at} at ${width}px:\n  ${errs.join("\n  ")}`); }
+  console.log(`OK     ${label}${at} (${width}px): ${n} diagram(s)`);
   await p.close();
 }
 await browser.close();

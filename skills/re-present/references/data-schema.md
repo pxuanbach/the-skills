@@ -19,6 +19,7 @@ Text fields accept a small inline markdown subset: `**bold**`, `` `code` ``, and
 | `caveats` | `Caveat[]` | Gaps, conflicts, limitations, assumptions. Shown in tier 3. |
 | `glossary` | `Term[]` | The page's terms. Every occurrence in all four tiers gets a hover tooltip. See Term. |
 | `source` | `{ include?, sections?, tables? }` | Required, with at least one section or table. Tier 4. `include` names a file written by `scripts/split-source.mjs`, relative to the page JSON; `build.mjs` inlines it. |
+| `translations` | `{ code: object \| { include } }` | The same page's text in other languages. See Translations. |
 
 ## meta
 
@@ -35,17 +36,49 @@ Text fields accept a small inline markdown subset: `**bold**`, `` `code` ``, and
 
 `audit` is required: the record of the claim audit (SKILL.md, step 4). `claims` is how many claims you checked against their refs (at least the `tldr`, every finding, every insight, every tier 3 item, and every tier 3 example), `changed` is how many you fixed, and `note` (optional) says what changed. `build.mjs` fails without it, and also when `claims` is below that minimum or `changed` is above `claims`. The `decision` and diagram step captions are checked as part of the claim they restate and are not counted.
 
-`language` selects the page's built-in labels. `en` and `vi` are built in; any other value falls back to English labels unless you add `labels`. Write `title` as the conclusion, not as the text's name.
+`language` is the language of the page's own fields (the first language the user chose) and selects the built-in labels. `en`, `vi` and `ja` are built in; any other value falls back to English labels unless you add `labels`. Other languages go in `translations`. Write `title` as the conclusion, not as the text's name.
 
-`labels` (optional) overrides any page label, for example in Japanese:
+`labels` (optional) overrides any page label. A language without built-in labels needs it, for example French:
 
 ```json
-"labels": { "depth": "読む深さ", "t1": "要点", "t2": "洞察", "t3": "詳細", "t4": "原文", "min": "分",
-  "conf": { "high": "確信度：高", "medium": "確信度：中", "low": "確信度：低" },
-  "items": "{n} 件", "rows": "{n} / {total} 行", "foot": "{date} に作成。数値と引用は原文のまま。" }
+"labels": { "depth": "Profondeur de lecture", "t1": "L'essentiel", "t2": "Analyses", "t3": "Détails", "t4": "Source", "min": "min",
+  "conf": { "high": "Confiance élevée", "medium": "Confiance moyenne", "low": "Confiance faible" },
+  "items": "{n} éléments", "rows": "{n} / {total} lignes", "foot": "Mis en forme le {date}. Chiffres et citations repris de la source." }
 ```
 
-Keys: `depth`, `t1`-`t4`, `t1lead`-`t4lead`, `min`, `stop`, `next`, `fact`, `inference`, `assumption`, `conf` {high, medium, low}, `soWhat`, `evidence`, `nextStep`, `asTable`, `asChart`, `expand`, `collapse`, `theme`, `print`, `caveats`, `glossary`, `dgPlay`, `dgPause`, `dgReplay`, `dgPrev`, `dgNext`, `dgAll`, `dgStep` ("{n}", "{total}"), `dgAsSteps`, `dgAsDiagram`, `example`, `dgHint`, `dgKeyStore`, `dgKeyExt`, `dgKeyAsync` (the key that explains the shapes a diagram uses), `gTerm`, `gFull`, `gDef`, `gAll`, `gTool`, `gSrc`, `gFrom` (credit line, ends with a space before the source name), `ctype` {gap, conflict, assumption, limit}, `items` ("{n}"), `search`, `all`, `rows` ("{n}", "{total}"), `csv`, `noRows`, `src`, `other`, `derived`, `foot` ("{date}"). Any key left out keeps the English label.
+Keys: `depth`, `t1`-`t4`, `t1lead`-`t4lead`, `min`, `stop`, `next`, `fact`, `inference`, `assumption`, `conf` {high, medium, low}, `soWhat`, `evidence`, `nextStep`, `asTable`, `asChart`, `expand`, `collapse`, `theme`, `print`, `lang` (the language switch's name), `caveats`, `glossary`, `dgPlay`, `dgPause`, `dgReplay`, `dgPrev`, `dgNext`, `dgAll`, `dgStep` ("{n}", "{total}"), `dgAsSteps`, `dgAsDiagram`, `example`, `dgHint`, `dgKeyStore`, `dgKeyExt`, `dgKeyAsync` (the key that explains the shapes a diagram uses), `gTerm`, `gFull`, `gDef`, `gAll`, `gTool`, `gSrc`, `gFrom` (credit line, ends with a space before the source name), `ctype` {gap, conflict, assumption, limit}, `items` ("{n}"), `search`, `all`, `rows` ("{n}", "{total}"), `csv`, `noRows`, `src`, `other`, `derived`, `foot` ("{date}"). Any key left out keeps the English label.
+
+## Translations
+
+`meta.language` is the language of the page's own fields. `translations` holds the same page's text in other languages, keyed by language code. With one or more translations the page shows a language switch: it opens in `meta.language`, and `?lang=<code>` in the address opens another. Switching keeps the scroll position and open sections.
+
+```json
+"translations": {
+  "en": { "include": "page.en.json" },
+  "ja": { "meta": { "title": "..." }, "tldr": "...", "findings": [ { "text": "..." } ] }
+}
+```
+
+A value is an object or `{ "include": "<file>" }`, relative to the page JSON. `node scripts/build.mjs <page.json> --skeleton <code>` prints the object to fill in: the page's shape, only the fields below, the page's text as values.
+
+A translation is laid over the page by position and replaces text only.
+
+| A translation replaces | It never replaces (the page's value is used) |
+|---|---|
+| `meta.title`, `subtitle`, `source.kind`, `source.date`, `labels`; `tldr`; `decision`; stat `value`, `label`, `note`; every `title`, `text`, `body`, `so_what`, `next`, `summary`, `note`, `caption`, `derivation` of findings, insights, evidence, groups, items, examples, caveats | ids, `refs`, `kind`, `confidence`, `type`, numbers, `col`, `row`, `show`, `level`, `meta.audit`, `meta.generated` |
+| Diagram text: labels, `sub`, captions, notes, `lead`, segment `role` and `translation` (a line under a quoted segment), `meter` words | A strip segment's `text` (it quotes the source), and `source`: tier 4 stays original |
+| Chart text: `unit`, `data[].label`, `x`, series `name`, a bar chart's `highlight`, timeline `date`, `title`, `text` | Chart values |
+| Table `title`, `caption`, column `label`, and the text cells of a tier 3 table's `rows` | Numbers in those rows; any source table |
+| `glossary`, as a whole list | |
+
+Rules:
+
+- Lists keep the page's length and order, or the build fails; an entry with nothing to translate is `{}`. A field left out shows in the page's language, and the build lists it.
+- `glossary` replaces the page's list. Give every term the translated text uses, each with `definition` in this language; `term` stays as the text shows it, and `aliases` can add the translated spelling. The build adds shared-glossary entries the translation uses and warns while they are still English.
+- A bar chart's `highlight` holds `data` labels, so translate both the same way.
+- `meta.labels` is not inherited from the page. A language other than `en`, `vi`, `ja` needs its own.
+- Numbers in tiers 1 and 2 are checked against the source in every language. Write them the way that language writes them (0,82% or 0.82%).
+- Anything else in a translation is ignored; the build warns when it differs from the page.
 
 ## Stat
 
@@ -179,7 +212,7 @@ Common fields: `type` (`flow`, `sequence`, `compare`, `strip`), `title`, `kind` 
 | `nodes[]` | `{ id, label, sub?, col, row?, tone?, shape? }`. `col` is the layer, left to right (0, 1, 2 ...); `row` stacks nodes in the same layer (fractions like 0.5 center a node between two rows). On narrow screens the grid turns vertical. `tone`: `accent`, `good`, `bad`, `muted`. `shape`: `pill` for a decision or check, `store` for a data store (database, queue, cache, file; drawn as a cylinder), `external` for a party outside the system (user, third-party service; square corners, heavier outline). |
 | `edges[]` | `{ from, to, label?, tone?, id?, style?, blocked? }`. `blocked: true` stops the line at a red bar short of `to`: a rejected, denied, or forbidden route (in a `compare`, an edge is blocked in every state or none). An edge's id is `"from>to"` unless you set `id`. In a data-flow diagram `label` names the data that moves ("order JSON"). `style: "dashed"` marks an async, optional, or return flow. An edge to an earlier layer (a loop, retry, or reply) is drawn under the row of nodes (to their right on phones), and an edge that would pass through a node it skips is drawn over the row (to their left on phones), so neither hides behind a node. An arc uses the other side when a node in its span is in the way. |
 | `lanes[]` | Optional. `{ label, from, to? }`: a named band behind layers `from` to `to` (client, services, storage; trust zones; teams). Use it when the text groups components that way; skip it otherwise. |
-| `steps[]` | `{ caption, show[], pulse[]?, level?, refs? }`. `pulse` lists up to 2 node ids that swell once to draw the eye (the bottleneck, the bypassed check). `show` lists node and edge ids lit in that step; earlier steps stay visible, later ones are dimmed. `level` is `{ nodeId: 0..1 }` or `{ nodeId: { value: 0..1, text } }`, where `text` (8 characters at most, such as "10/10" or "1840 ms") is printed beside the bar and checked against the source like other numbers: a gauge bar inside the node (load, queue length, pool in use, time waited against a timeout). A node keeps its last level until a later step changes it; the whole-picture view shows the levels of the last step. At 0.9 or more, or on a `tone: "bad"` node, the bar is red (green on a `tone: "good"` node). The bar is not read out and not in the "show as steps" list, so the step caption must say what it shows ("all 10 connections are taken"). |
+| `steps[]` | `{ caption, show[], pulse[]?, level?, refs? }`. `pulse` lists up to 2 node ids that swell once to draw the eye (the bottleneck, the bypassed check). `show` lists node and edge ids lit in that step; earlier steps stay visible, later ones are dimmed. `level` is `{ nodeId: 0..1 }` or `{ nodeId: { value: 0..1, text } }`, where `text` (8 characters at most, such as "10/10" or "1840 ms") is printed beside the bar and checked against the source like other numbers: a gauge bar inside the node (load, queue length, pool in use, time waited against a timeout). A node keeps its last level until a later step changes it; the whole-picture view shows the levels of the last step. At 0.9 or more, or on a `tone: "bad"` node, the bar is vermilion (blue on a `tone: "good"` node). The bar is not read out and not in the "show as steps" list, so the step caption must say what it shows ("all 10 connections are taken"). |
 
 **sequence**: parties exchanging messages over time. `actors[]` `{ id, label, tone? }`; `messages[]` `{ from, to, label, note?, tone?, style?, refs? }`. `style: "dashed"` draws a reply or async message. Each message is one step; `note` is its caption (defaults to `label`). `from` equal to `to` draws a self-step.
 

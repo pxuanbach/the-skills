@@ -51,6 +51,16 @@ Listed strongest first. The first five justify a rewrite on one sighting; the re
 - **Sino-Vietnamese padding.** Words like *tiến hành*, *thực hiện*, *mang tính*, *một cách* + adjective usually add length, not meaning. Remove them when the sentence still says the same thing.
 - **Quotation marks.** Use one style throughout the page.
 
+## Other languages
+
+The rules above are about the habits behind the patterns, so they hold in every language: one idea per sentence, plain verbs, numbers instead of adjectives, no staged run-ups, closers, or inflated words. The tables list English and Vietnamese examples; for another language, look for the same habits in its own idiom and write the plain version.
+
+- **A translation follows the first-language page, not the source's wording.** Translate the audited sentence; do not rewrite the point. Keep the number, the hedge, and the name.
+- **Write for a native reader.** Do not carry over the first language's word order or idioms, and do not fall back on translation-ese (a noun pile where the language would use a verb).
+- **Terms.** Use one term for one thing across the page. Keep a name or standard term in its original form when readers of that language meet it that way, and let `glossary` explain it.
+- **Numbers in prose** follow the language's convention (0,97 in Vietnamese, 0.97 in English and Japanese). Numbers in tables and quotes stay as in the source.
+- **Politeness level and quotation marks:** pick one and use it throughout.
+
 ## What not to change
 
 - **The author's hedges.** Rule 9 removes qualifiers you stacked, not the source's own uncertainty. If the text says "estimated" or "có thể", the re-presentation keeps it.

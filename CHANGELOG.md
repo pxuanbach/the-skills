@@ -2,6 +2,35 @@
 
 All notable changes to this skill are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.21.0] — 2026-12-20
+
+### Changed
+- **`re-present`** `1.5.0 → 1.6.0`: new look for the page, same data contract. `assets/template.html` is redrawn as a quarterly's plain interior: four cream leaves (the four reading depths) squared on a deep oltremare ground, four colours only (ground, leaf, ink, vermilion), one serif face. The JSON schema, `build.mjs`, the reading depths and time estimates, the fact / inference / assumption marks, ref chips, glossary tooltips, language switch, diagrams and charts all work as before.
+  - Frame: the depth rail becomes a margin on the ground (language, the four depths in small caps with minutes, a vermilion spine that follows the scroll), and a vermilion numeral of the depth being read is printed on the ground, cropped by the frame, rising once when the depth changes. The source line moves under the title (no label above the heading). On phones the margin becomes a sticky row of four tabs.
+  - Leaves are square and plain with one soft raking shadow, and there is no texture on the page; inside a leaf only hairline and double rules, no nested cards. The next step is set between double rules.
+  - Charts and diagrams are redrawn from tints of the same four colours (oltremare, vermilion, ink), with italic labels and 2 to 3 px node corners. Status always carries a word as well as a colour; the old green and amber are gone.
+  - Dark theme: a night ground and warm dark leaves instead of an inverted grey page. Print: plain white paper, no ground, no numeral, every section open.
+  - Type: EB Garamond (SIL OFL 1.1), latin and vietnamese subsets embedded as base64, so the file still opens offline. The page grows by about 130 KB (the sample is 283 KB). Japanese and other scripts fall back to the system serif, set upright and untracked (`:lang(ja|zh|ko)`). The licence text is `assets/OFL-EBGaramond.txt`, and the page carries the copyright line. Small caps carry labels; table headers stay in ordinary case so units stay readable.
+  - Browser surfaces are themed: selection, scrollbars, focus ring, form accent.
+- `skills/re-present/DESIGN.md` and `skills/re-present/.impeccable/design.json` describe the new system; `skills/re-present/PRODUCT.md` records the reader and constraints. They are design notes for the template, not part of the skill contract.
+
+## [1.20.0] — 2026-12-20
+
+### Added
+- **`re-present`** `1.4.0 → 1.5.0`: multi-language pages. The agent asks which languages to offer when the skill triggers (unless the request names them), and the HTML page has a language switch.
+  - Workflow: step 1 asks for the languages (the first is the page's own language, `meta.language`, and the page opens in it); step 4 translates after the claim audit, so only audited claims are translated. Translation rules and a read-through check against the first-language version are in `SKILL.md`.
+  - Data: a new top-level `translations` object, keyed by language code. Each value is an object, or `{ "include": "<file>" }`. A translation is laid over the page by position and replaces text only (titles, bodies, captions, chart labels, diagram labels, tier 3 table text, glossary); ids, refs, kinds, numbers, and the verbatim source always come from the page, so tier 4 stays original in every language. `references/data-schema.md` has a "Translations" section with the full list.
+  - `scripts/build.mjs --skeleton <code>` prints the translation to fill in: the page's shape, only the translatable fields, the page's text as values, and the glossary entries the page uses. This keeps the translation aligned with the page without copying structure by hand.
+  - `scripts/build.mjs` lays each translation over the page and runs the number check (against `--source`), the abbreviation and glossary check, and the bar-chart highlight check on it. It errors on a list of the wrong length, a field of the wrong type, a translation for the page's own language, or a bad language code, and warns about text fields left untranslated, shared-glossary entries still in English, a missing translated glossary, and a language with no labels.
+  - `assets/template.html`: a language picker (sidebar on desktop, top bar on phones) that lists each language by its own name. Switching redraws the page in place and keeps the scroll position and open sections; `?lang=<code>` opens a language directly. Japanese UI labels are built in next to English and Vietnamese; any other language takes `meta.labels` in its translation. A new `lang` label names the picker.
+  - `scripts/snapshot.mjs` measures a page with translations in every language (`?lang=<code>`), because translated labels change length; PNG names get the language code as a prefix.
+  - `references/writing-style.md` gains "Other languages" (the rules hold in every language; a translation follows the audited page, not the source's wording).
+  - `examples/`: the Vietnamese sample page gets an English translation (`sample-page.en.json`) and the built page has the switch. `assets/trigger-evals.json`: a multi-language trigger case, a translation-only non-trigger, and output checks for languages.
+
+### Changed
+- **`re-present`**: `scripts/build.mjs` is reorganized into functions (checks that do not depend on language, checks on the text a reader sees, run once per language). A page without translations gets the same checks and messages as before, except two new warnings: `meta.language` has no built-in labels and no `meta.labels`, and a bar chart's `highlight` names a label that is not in `data` (it would dim every bar). In a translation the second one is an error.
+- **`re-present`**: `SKILL.md` is about 3,400 words, about 450 more than 1.4.0: the language question, the translation step, and one anti-pattern.
+
 ## [1.19.0] — 2026-12-19
 
 ### Changed
