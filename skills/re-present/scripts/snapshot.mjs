@@ -80,8 +80,10 @@ for (const code of langs) for (const [label, width] of [["wide", 1100], ["phone"
     const dg = p.locator(".dg").nth(i);
     await dg.scrollIntoViewIfNeeded();
     const seen = new Set();
+    const trace = (await dg.getAttribute("data-type")) === "trace";
     const shot = async (tag) => {
-      await p.waitForTimeout(1000);
+      await p.waitForTimeout(trace ? 3500 : 1000); // a trace step animates input, then work, then output
+      if (trace && await dg.evaluate((f) => f.scrollWidth > f.clientWidth + 1)) { problems++; console.log(`WARN   diagram ${i + 1}${at} at ${width}px (${tag}): wider than its frame`); }
       await dg.screenshot({ path: path.join(out, `${pre}d${i + 1}-${label}-${tag}.png`) });
       for (const msg of await dg.evaluate(collisions)) if (!seen.has(msg)) { seen.add(msg); problems++; console.log(`WARN   diagram ${i + 1}${at} at ${width}px (${tag}): ${msg}`); }
     };
@@ -91,7 +93,14 @@ for (const code of langs) for (const [label, width] of [["wide", 1100], ["phone"
     const next = dg.locator(".dg-primary").first();
     const tabs = dg.locator(".dg-seg button");
     let taken = 0;
-    if (await next.count()) {
+    if (trace) {
+      const nt = Math.max(1, await tabs.count());
+      for (let t = 0; t < nt; t++) {
+        if (await tabs.count()) await tabs.nth(t).click();
+        await shot(`state${t + 1}-step1`); taken++;
+        for (let k = 2; k < 30 && (await next.isEnabled()); k++) { await next.click(); await shot(`state${t + 1}-step${k}`); taken++; }
+      }
+    } else if (await next.count()) {
       for (let k = 1; k < 12 && (await next.isEnabled()); k++) { await next.click(); await shot(`step${k}`); taken++; }
     } else {
       const nt = await tabs.count();

@@ -9,6 +9,14 @@ Most rules below target the habits a language model falls into by default. A mod
 1. **Every sentence adds something the reader did not already have.** A sentence that only announces, repeats, or dramatizes a point is cut.
 2. **Every sentence could be checked against the source.** If you cannot point to the passage behind a factual sentence, it is either an `inference` (mark it) or it goes.
 
+## Explain to a newcomer
+
+- **Problem first, then method.** "Old looped models got worse when run once" comes before the name of the fix.
+- **Everyday word first, term second.** "The middle layers run again (a loop)". A term the page does not need stays in tier 3.
+- **Titles are plain claims or questions.** A reader new to the field can understand every tier 1 and tier 2 title.
+- **One running example**, reused. A new analogy in every paragraph makes the reader translate each one.
+- **Formulas are math, not code:** `$s_{i-1}$`, never `s_{i-1}` in backticks.
+
 ## Sentence rules
 
 - **One idea per sentence.** Aim for under 25 words in English and under 35 syllables in Vietnamese. Split a sentence that needs two commas and a "which".

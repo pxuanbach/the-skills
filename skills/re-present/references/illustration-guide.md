@@ -26,6 +26,7 @@ Go through the key points from step 2 of the workflow and ask one question of ea
 | An interaction: two or more parties act on each other in order | Yes |
 | A change of state: the same system behaves differently in two cases | Yes |
 | A concrete example where the point is which part matters | Yes |
+| One piece of data transformed step by step (input, several stages, output) | Yes, as a `trace` |
 | A definition, a list of features, a single result, an opinion | No: write it as text |
 | Numbers compared across items or over time | No: use a chart (`representation-guide.md`) |
 
@@ -65,6 +66,7 @@ Motion-design practice (short design-led motion graphics) works in four passes, 
 
 | Signals in the text | Type | What the reader sees |
 |---|---|---|
+| "what goes in, what happens to it, what comes out", a loop or pipeline that rewrites its own input, "how does X work" | `trace` | One input followed through the process: an In card, the part working on it, an Out card, moving at every step |
 | "first... then... finally", stages, a pipeline, inputs and outputs, a check with pass or fail | `flow` | Boxes in layers, left to right (top to bottom on phones); each step lights up its boxes and arrows |
 | Named parties (user, app, server, attacker, team, agency) sending requests, data, or approvals to each other | `sequence` | One column per party, messages in time order downward; each step is one message |
 | "normally... but when...", before and after a change, with and without a fix, healthy vs. failing | `compare` | The same boxes; tabs switch the state and the arrows change thickness, direction, or color |
@@ -72,6 +74,7 @@ Motion-design practice (short design-led motion graphics) works in four passes, 
 
 When two types fit, prefer the more concrete one:
 
+0. `trace` if the text says how data changes from one stage to the next.
 1. `strip` if the text quotes a real example.
 2. `sequence` if the parties are named.
 3. `compare` if the point is the difference between two cases.
@@ -80,6 +83,8 @@ When two types fit, prefer the more concrete one:
 Two small diagrams of different types beat one diagram that tries to show everything.
 
 ## 2b. Visual grammar: what the reader must see
+
+**Transformation** (data changes at each stage) is a `trace`: one input, one step per stage, the output of a step is the input of the next. It fails when a step shows only a box lighting up and not what went in and came out.
 
 Understanding the text is not enough to draw it. Before picking a type, name the pattern the key point follows, because each pattern has one way to show it. Use this table instead of inventing a new picture each time.
 
@@ -144,6 +149,26 @@ Bottleneck with gauges (from a text that says requests wait on a full connection
     { "caption": "Other requests are rejected, and the customer gets the reason.", "show": ["check>no", "no"] } ] }
 ```
 
+### trace
+
+One piece of data followed through a process. `nodes` are the parts, drawn as a strip with the current one lit. Each step shows the In cards, the part doing the work (`label`), and the Out cards; they slide in, the part pulses, the result appears.
+
+- **Use the page's running example** as the first input, and keep the same names for the data from step to step, so the reader sees an output become the next input.
+- **A card is `text` or `cells`.** `cells` (8 numbers, 0 to 1) stand for data that has no readable form, such as a vector. They are an illustration; say so in `note`.
+- **Show the unit a loop runs on.** If a model repeats its middle layers for every word it writes, the trace ends with "add the word and start again". Four rounds must not look like four drafts of a whole answer.
+- **Unroll loops.** A step per stage per round, up to 14 steps per state. Put the short case (one round) and the full case in two `states`; the reader switches with tabs.
+- **Do not invent what the source does not give**, such as intermediate guesses or confidence per round.
+
+```json
+{ "type": "trace", "title": "How one word gets written", "kind": "inference", "refs": ["s3"],
+  "nodes": [ { "id": "read", "label": "First layers" }, { "id": "loop", "label": "Middle layers" }, { "id": "out", "label": "Last layers" } ],
+  "states": [ { "label": "One round", "steps": [
+    { "at": "read", "label": "First layers", "caption": "The text becomes numbers.", "refs": ["s3"],
+      "input": [ { "label": "Text so far", "text": "Lan has three boxes with four pens each. Lan has" } ],
+      "output": [ { "label": "Starting state", "cells": [0.2, 0.7, 0.4, 0.9, 0.1, 0.5, 0.3, 0.6] } ] } ] } ],
+  "note": "The sentence and the cell colors are illustrations. The stages are the source's." }
+```
+
 ### sequence
 
 - **2 to 5 parties**, ordered left to right by who starts the exchange.
@@ -186,7 +211,7 @@ Not supported on purpose: shaking, bouncing, and glow (they signal urgency witho
 ## 4. Writing the steps
 
 - **One change per step.** If a caption needs "and then", split it.
-- **3 to 8 steps; 3 to 6 reads best.** Fewer is a picture, not a process. Above 8 (the limit `build.mjs` warns at, and the sequence limit in section 3) the reader loses the thread; split into two diagrams.
+- **3 to 8 steps; 3 to 6 reads best.** Fewer is a picture, not a process. Above 8 (the limit `build.mjs` warns at, and the sequence limit in section 3) the reader loses the thread; split into two diagrams. A `trace` that unrolls a loop may run to 14, because each step repeats a shape the reader has already learned.
 - **Captions are 1 or 2 sentences** that say what happens and why. The diagram shows where. Follow `writing-style.md`: plain verbs, the subject doing the action, no "Let's see how".
 - **Captions name what is lit.** The reader should find the highlighted box from the caption's words alone.
 - **The first step is the entry point** (the input, the first message, the normal state). The last is the outcome or the failure.
@@ -228,7 +253,7 @@ Research papers, technical reports, design docs, API documentation, and business
 ## 6. Fidelity rules
 
 - **Every node, party, arrow, and segment comes from the text.** Do not add a component the author does not mention, even an obvious one.
-- **Examples are quoted.** `strip` segments and quoted labels are copied from the source; translate in `translation`, not in `text`.
+- **Examples are quoted** in `strip` segments and quoted labels: copied from the source, translated in `translation`, not in `text`. A `trace` may follow a made-up input when the source has none; then `note` says it is an illustration and `kind` is `inference`.
 - **Numbers in labels and captions are checked** against the source by the build like any other number. A computed number needs a `derivation` on the diagram.
 - **`kind`** is `fact` when the author describes this mechanism, and `inference` when you assembled it from scattered statements. Set it honestly, because the reader sees the label.
 - **Shading, thickness, and meter values are illustrations** unless the author gives the numbers. Say so in `note`.
@@ -265,6 +290,7 @@ If a check fails, change the JSON (merge nodes, shorten labels, split the diagra
 | Anti-pattern | Why it fails | Do instead |
 |---|---|---|
 | Boxes that restate the paragraph above them | The reader learns nothing new from the picture | Show the example, the parties, or the difference between states |
+| A mechanism drawn as boxes when the question is what happens to the data | The reader sees order and no input or output | `trace` |
 | Captions that only name the box ("This is the gateway") | The reader can see that; the step explains nothing | Say what happens there and why it matters |
 | Boxes holding a sentence in `sub`, or edge labels longer than 2 words, to show detail | The picture becomes a second copy of the body or a table, and is read, not seen | Keep the detail in the body or a tier 3 table; if the detail is how data changes shape, draw a scene (section 10) |
 | Boxes that light up in turn while nothing travels | The reader sees order, not transformation | Make the data itself move between stages (section 10) |
@@ -285,7 +311,7 @@ Fall back, and say so in your handover if the content would clearly benefit from
 
 ## 10. Symbolic motion scenes (hand-built)
 
-A JSON diagram shows **which stage does what**. A scene shows **what the data looks like at each stage and how it changes shape on the way**. Use a scene when:
+A `flow` shows **which stage does what**, and a `trace` shows **what goes into and out of each stage**: try `trace` first. A scene shows **what the data looks like at each stage and how it changes shape on the way**. Use a scene when:
 
 - the reader says the diagram is too simple or asks to see the input and how it is transformed, or asks for pictures instead of text, or for more motion; or
 - the key point is a transformation the boxes can only name (a text cut into chunks, scored, filtered, masked).

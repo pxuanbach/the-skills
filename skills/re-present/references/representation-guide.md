@@ -18,14 +18,15 @@ Pick the form from the job the content does, not from what looks impressive. Eve
 | How a method, rule, or metric works | Group titled as the question, `items` that answer it, an `example` | A list of terms with definitions |
 | An explanation or an argument | `body` text | Bullets that break the reasoning apart |
 | Raw data the reader may want to check or export | `source.tables` (tier 4) | Pasting it into tier 2 |
-| A process, pipeline, or mechanism: things happen in order and one feeds the next | `flow` diagram with `steps` | A numbered list when the order *and* the branching matter |
+| One input transformed stage by stage, "how does X work" | `trace` diagram: what goes in, what works on it, what comes out | A paragraph naming the stages |
+| A process, pipeline, or mechanism: things happen in order and one feeds the next | `flow` diagram with `steps` | A numbered list when the order is the only point |
 | Who sends what to whom: a protocol, an API call chain, an attack path, a hand-off between teams | `sequence` diagram | A paragraph that names four parties and loses the reader |
 | The same system in two states: normal vs. failure, before vs. after a change, with vs. without a fix | `compare` diagram | Two separate diagrams the reader has to diff by eye |
 | A concrete example from the source (a prompt, a request, a sentence) where the point is which part matters, and how that shifts between cases | `strip` diagram | Boxes that restate the prose in the abstract |
 
 Rules of thumb:
 
-- **Diagrams** (`flow`, `sequence`, `compare`, `strip`) are for key points that move: a mechanism, an interaction, a change of state, or a concrete example. Choosing, writing, and checking them is covered in `illustration-guide.md`.
+- **Diagrams** (`trace`, `flow`, `sequence`, `compare`, `strip`) are for key points that move: a mechanism, an interaction, a change of state, or a concrete example. Choosing, writing, and checking them is covered in `illustration-guide.md`.
 
 - **Exact values or the overall shape?** If the reader needs exact values (lookup), use a table. If they need to see the overall pattern, use a chart.
 - **More than 15 bars:** show the top 10 in the chart, keep all rows in a table.
@@ -58,6 +59,8 @@ Rules of thumb:
 ## Writing tier 3 groups
 
 Tier 3 holds the questions a reader still has after the insights. A group that only names and defines concepts reads as a list of keywords: the reader learns what the words mean and still cannot follow how or why.
+
+- **Open each item in plain words**, one sentence a newcomer can follow, then give the technical statement with its terms, numbers, and formulas.
 
 - **Title the group as the reader's question:** "How is an error counted, and why does a 409 become one?", not "Error measurement".
 - **Each item states a claim, its reason, and where it leads.** The title is the claim ("Only 5xx responses count as errors"), the text says why ("4xx are mostly client mistakes") and what follows ("so a gateway that rewrites 409 to 500 adds to the error rate"). Say what each step fixes in the one before it.

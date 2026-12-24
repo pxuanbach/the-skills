@@ -20,6 +20,7 @@
 // - Injects the JSON into assets/template.html and writes a single self-contained file.
 // Exit code 1 on errors (page not written); warnings never block the build.
 
+import { createRequire } from "node:module";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, resolve, join, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -91,7 +92,7 @@ delete data.translations;
 
 // Which fields a translation may replace. Everything else (ids, refs, kinds, numbers, the source) comes from the page.
 // The template carries the same rules (mergeLang); change both together.
-const TEXT_KEYS = new Set(["title", "subtitle", "tldr", "text", "label", "sub", "note", "caption", "body", "so_what", "next", "summary", "name", "unit", "value", "date", "lead", "role", "translation", "thresholdLabel", "pass", "fail", "derivation", "x", "labelHeader", "valueHeader", "xLabel", "highlight"]);
+const TEXT_KEYS = new Set(["inLabel", "outLabel", "title", "subtitle", "tldr", "text", "label", "sub", "note", "caption", "body", "so_what", "next", "summary", "name", "unit", "value", "date", "lead", "role", "translation", "thresholdLabel", "pass", "fail", "derivation", "x", "labelHeader", "valueHeader", "xLabel", "highlight"]);
 const SKIP_KEYS = new Set(["refs", "rows", "level", "source", "translations", "audit", "labels", "glossary", "glossaryExclude"]);
 const NO_REPORT = new Set(["value", "unit", "name"]); // often the same in every language, so a missing one is not reported
 function textKey(key, parent, path) {
@@ -234,6 +235,9 @@ function pullGlossary(d, tag) {
 // ---- checks that do not depend on the language: shape, refs, diagrams, charts, coverage ----
 const KINDS = ["fact", "inference", "assumption"];
 const CONF = ["high", "medium", "low"];
+// Math is $...$ or \[...\]. Group 1 is text to leave alone (code, escaped dollar). Same pattern as in assets/template.html.
+const MATH_RE = /(```[\s\S]*?```|`[^`\n]*`|\\\$)|\\\[([\s\S]+?)\\\]|\$(?![\s$])((?:\\.|[^$\\\n])*?(?:\\.|[^\s$\\]))\$(?!\d)/g;
+const stripMath = (t) => t.replace(MATH_RE, (all, skip) => (skip ? all : " "));
 function diagramsOf(d) {
   return [["diagram", d.diagram], ...arr(d.insights).map((it, i) => [`insights[${i}].diagram`, it.diagram]), ...arr(d.groups).map((g, i) => [`groups[${i}].diagram`, g.diagram])].filter(([, x]) => x);
 }
@@ -241,6 +245,7 @@ function diagramsOf(d) {
 const levelText = (st) => Object.values(st?.level && typeof st.level === "object" ? st.level : {}).map((v) => v?.text);
 const diagramText = (dg) => [dg.title, dg.caption, dg.note, ...arr(dg.steps).flatMap(levelText), ...arr(dg.states).flatMap(levelText), ...arr(dg.nodes).flatMap((n) => [n.label, n.sub]), ...arr(dg.edges).map((e) => e.label), ...arr(dg.steps).map((x) => x.caption),
   ...arr(dg.actors).map((a) => a.label), ...arr(dg.messages).flatMap((m) => [m.label, m.note]), ...arr(dg.states).flatMap((st) => [st.label, st.caption, ...arr(st.edges).map((e) => e.label)]),
+  dg.inLabel, dg.outLabel, ...arr(dg.states).flatMap((st) => arr(st.steps).flatMap((x) => [x.label, x.caption, ...[...arr(x.input), ...arr(x.output)].flatMap((it) => [it.label, it.text])])),
   dg.lead, ...arr(dg.segments).flatMap((x) => [x.role, x.text, x.translation]), dg.meter?.label, dg.meter?.thresholdLabel, dg.meter?.pass, dg.meter?.fail].filter(Boolean).join("\n");
 
 function checkStructure(data) {
@@ -353,10 +358,37 @@ function checkStructure(data) {
 
   // ---- diagrams: every id resolves, and the size stays readable ----
   for (const [w, dg] of diagramsOf(data)) {
-    const types = ["flow", "sequence", "compare", "strip"];
+    const types = ["flow", "sequence", "compare", "strip", "trace"];
     if (!types.includes(dg.type)) { errors.push(`${w}: type must be one of ${types.join(", ")}`); continue; }
     checkKind(w, dg.kind, false); checkRefs(w, dg.refs);
     const eid = (e) => e.id || `${e.from}>${e.to}`;
+    if (dg.type === "trace") {
+      const at = new Set(arr(dg.nodes).map((n) => n.id));
+      if (at.size < 2) errors.push(`${w}: a trace needs at least 2 nodes`);
+      if (arr(dg.nodes).some((n) => !n.id || !n.label)) errors.push(`${w}: every node needs id and label`);
+      if (!arr(dg.states).length) errors.push(`${w}: a trace needs at least 1 state`);
+      arr(dg.states).forEach((st, j) => {
+        const sw = `${w}.states[${j}]`;
+        if (!st.label) errors.push(`${sw}: label is required`);
+        if (!arr(st.steps).length) errors.push(`${sw}: at least 1 step is required`);
+        if (arr(st.steps).length > 14) warns.push(`${sw}: ${st.steps.length} steps; past 14 the reader stops pressing Next`);
+        arr(st.steps).forEach((x, k) => {
+          const xw = `${sw}.steps[${k}]`;
+          if (!at.has(x.at)) errors.push(`${xw}.at is not a node id`);
+          if (!x.label || !x.caption) errors.push(`${xw}: label and caption are required`);
+          checkRefs(xw, x.refs);
+          for (const side of ["input", "output"]) {
+            if (!arr(x[side]).length) errors.push(`${xw}.${side}: at least 1 item is required`);
+            arr(x[side]).forEach((it, n) => {
+              if (!it.label || (!it.text && !it.cells)) errors.push(`${xw}.${side}[${n}]: label and either text or cells are required`);
+              if (it.cells && !(arr(it.cells).length === 8 && it.cells.every((c) => typeof c === "number" && c >= 0 && c <= 1))) errors.push(`${xw}.${side}[${n}].cells must be 8 numbers from 0 to 1`);
+            });
+          }
+        });
+      });
+      if (!dg.note) warns.push(`${w}: add a note saying which values in the trace are illustrations (cells, example text)`);
+      continue;
+    }
     if (dg.type === "sequence") {
       const actors = new Set(arr(dg.actors).map((a) => a.id));
       if (actors.size < 2) errors.push(`${w}: a sequence needs at least 2 actors`);
@@ -500,7 +532,7 @@ function checkText(d, tag) {
     const visible = [d.tldr, d.decision?.text, ...arr(d.stats).flatMap((s) => [s.label, s.note]), ...arr(d.findings).map((f) => f.text),
       ...arr(d.insights).flatMap((it) => [it.title, it.body, it.so_what, it.next, ...arr(it.evidence).map((e) => e.text)]),
       ...arr(d.groups).flatMap((g) => [g.title, g.summary, ...arr(g.items).flatMap((it) => [it.title, it.text])]),
-      ...arr(d.caveats).map((c) => c.text), ...diagrams.map(([, dg]) => diagramText(dg))].filter(Boolean).join("\n");
+      ...arr(d.caveats).map((c) => c.text), ...diagrams.map(([, dg]) => diagramText(dg))].filter(Boolean).map((t) => stripMath(String(t))).join("\n");
     const acronyms = new Set();
     for (const m of visible.matchAll(/(?<![\p{L}\p{N}_`])[A-Z][A-Z0-9]*[A-Z][A-Z0-9]*(?:s)?(?![\p{L}\p{N}_])/gu)) {
       const a = m[0].replace(/(?<=[A-Z0-9])s$/, "");
@@ -599,6 +631,35 @@ if (!template.includes(marker)) {
   process.exit(1);
 }
 if (Object.keys(translations).length) data.translations = translations;
+// Math: render each $...$ / \[...\] once to MathML; the text itself is not changed.
+{
+  const math = {};
+  const plainKeys = new Set(["label", "sub", "role", "note", "subtitle", "lead", "inLabel", "outLabel"]);
+  const unrendered = [];
+  let katex;
+  const walk = (v, path) => {
+    if (typeof v === "string") for (const m of v.matchAll(MATH_RE)) {
+      if (m[1]) continue;
+      const key = path.split(".").pop();
+      if (!path.startsWith("source.") && (plainKeys.has(key) || /(^|\.)(meta|diagram|chart)\.title$|(insights|groups)\.\d+\.title$/.test(path))) unrendered.push(path);
+      if (math[m[0]]) continue;
+      const tex = (m[2] ?? m[3]).replace(/(\d),(\d)/g, "$1{,}$2"); // decimal comma without the math spacing
+      katex ??= createRequire(import.meta.url)("./vendor/katex.cjs");
+      try {
+        const mml = katex.renderToString(tex, { output: "mathml", displayMode: m[2] != null, throwOnError: true, strict: "ignore" })
+          .replace(/<annotation[\s\S]*?<\/annotation>/g, "").replace(/>~<\/mo>/g, ">\u02dc</mo>"); // ASCII tilde sits on the letter
+        math[m[0]] = `<span class="math${m[2] != null ? " math-block" : ""}">${mml}</span>`;
+      } catch (e) { console.warn(`WARN   math not rendered, shows as typed: ${m[0].slice(0, 80)} (${e.message.slice(0, 100)})`); }
+    }
+    else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, path ? `${path}.${k}` : k);
+  };
+  walk(data, "");
+  if (unrendered.length) console.warn(`WARN   math in a field that is printed as plain text (${unrendered.slice(0, 5).join(", ")}): write it in words there`);
+  if (Object.keys(math).length) {
+    data.math = math;
+    console.log(`math: ${Object.keys(math).length} expression(s) rendered`);
+  }
+}
 // Keep the JSON inert inside <script>: no "</script", no "<!--".
 const json = JSON.stringify(data, null, 1).replace(/</g, "\\u003c").replace(/[\u2028\u2029]/g, (c) => "\\u" + c.charCodeAt(0).toString(16));
 const html = template.replace(marker, () => json).replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(data.meta.title)}</title>`);

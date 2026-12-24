@@ -1,7 +1,7 @@
 ---
 name: re-present
 description: Re-present a long or dense text (article, report, paper, documentation, meeting notes, AI output) as an interactive, self-contained HTML page that is easy to read and absorb, with four reading depths, fact vs AI-interpretation markings, links from every claim to the original passage, and a language switch when the user wants the page in more than one language. Use when the user finds a text too long or hard to follow and wants it re-presented, explained, or made readable or visual. Do NOT use for critiquing a paper's method (read-paper), gathering new research (research-workflow), writing new content, or translating a text without re-presenting it.
-version: 1.6.0
+version: 1.7.0
 license: MIT
 ---
 
@@ -13,6 +13,7 @@ The content stays the same; only its presentation and explanation change. The pa
 
 ## Core principles
 
+- **Explain, do not summarize.** The job is to make the text easier to read and to picture than the original. A shorter version in the author's vocabulary has not done it. Write for a named reader who is new to the field (default: a capable person who uses the thing and has never built it), say the problem before the method and the everyday word before the term, and follow one running example from the top of the page to the bottom.
 - **Gist first.** Tier 1 must tell the reader what the text says and why it matters in under a minute. If a reader stops there, they still leave with the right understanding.
 - **Re-present, do not rewrite the facts.** You may reorder, group, explain, and visualize. You may not add claims the text does not make, except as clearly marked interpretation.
 - **Nothing is lost.** The original goes into tier 4 verbatim, split into sections with ids. The upper tiers may leave out detail; the page as a whole keeps everything.
@@ -46,13 +47,15 @@ Identify the kind of text, because it decides what tier 1 must deliver:
 |---|---|
 | Report, audit, analysis | The conclusion and the decision or action it supports |
 | News or magazine article | What happened, to whom, why it matters, and what is still disputed |
-| Research paper | The question, the main result, and how strong the evidence is |
+| Research paper | The problem in the reader's words, the idea, what it gets them, and what it costs. How strong the evidence is belongs in tier 2 and `caveats` |
 | Documentation, guide, policy | What the reader can or must do, and the rules that affect them most |
 | Technical document (design doc, architecture, API or protocol spec, RFC, runbook, incident report) | What the system does, its main parts, and the one decision or risk to know. The key points that move become diagrams (see step 2.4) |
 | Meeting notes, discussion | Decisions made, open questions, and who owns the next steps |
 | Opinion or argument | The thesis, the main supporting points, and the strongest counterpoint mentioned |
 
 Ask about the purpose only if it is unclear and changes the result, for example "Do you need to act on this, or understand it?". Otherwise infer the purpose and state it in `meta.subtitle`.
+
+**Fix the reader and the running example before writing.** Name who the page is for in `meta.subtitle` ("explained for people who use AI models and have never trained one"). Pick one concrete case the reader already understands (a sentence to finish, a school math problem, an order in a shop) and reuse it in the insights, the examples, and the diagrams. Take it from the source when the source has a good one. An example you make up is labelled as an illustration, and it must not invent results, such as the model's draft answer after each step.
 
 ### 2. Map the text
 
@@ -61,7 +64,7 @@ Build the map before writing any summary:
 1. **Split into source sections.** Save the text to a file if it is not one, then run `node <skill-dir>/scripts/split-source.mjs <text-file> <slug>.source.json`. It copies the text verbatim into sections (`s1`, `s2`, ... at each heading) and tables (`tbl1`, ...), and prints their ids and titles for you to cite. Reference the file from the page JSON with `"source": { "include": "<slug>.source.json" }`. This keeps tier 4 exact and saves you retyping the whole text. Without Node, write `source.sections` yourself: copy the text exactly and split text without headings at topic changes.
 2. **List the claims.** For each section, note what it claims, the numbers and names behind it, and how certain the author is.
 3. **Find the gist.** What single point should the reader leave with? What follows from it for the reader?
-4. **Mark the key points that move.** A key point that is a mechanism (a process or pipeline), an interaction (who sends what to whom), or a change of state (normal vs. failure, before vs. after) gets a `flow`, `sequence`, `compare`, or `strip` diagram, and only those do: 1 to 3 per page. **For a technical document, draw each data flow, call sequence, status lifecycle, layer structure, and normal-vs-failure path the text describes: 2 to 5 diagrams.** For each diagram, write the brief first and name its pattern (`references/illustration-guide.md`, sections 1b and 2b), then choose the type and write the steps as sections 2 to 4 of that guide say (section 5 for a technical document), and keep the diagram faithful by its section 6. When the source gives a concrete example (a prompt, a request, a sentence), show that example instead of abstract boxes. When the reader asks for a more visual or animated picture, or the point is how the data itself changes shape, replace that diagram with a symbolic motion scene (`references/illustration-guide.md`, section 10), at most 2 per page.
+4. **Mark the key points that move.** A key point that is a mechanism, an interaction (who sends what to whom), or a change of state (normal vs. failure, before vs. after) gets a diagram, and only those do: 1 to 3 per page. **When something goes in and is transformed step by step, use a `trace`:** a motion diagram that follows one piece of data and shows, at every step, what goes in, what works on it, and what comes out. It is the default for "how does X work". Use `flow` for structure and routes, `sequence` for messages between parties, `compare` for two states, `strip` for a quoted example. **For a technical document, draw each data flow, call sequence, status lifecycle, layer structure, and normal-vs-failure path the text describes: 2 to 5 diagrams.** For each diagram, write the brief first and name its pattern (`references/illustration-guide.md`, sections 1b and 2b), then choose the type and write the steps as sections 2 to 4 of that guide say (section 5 for a technical document), and keep the diagram faithful by its section 6. A hand-built symbolic scene (section 10, at most 2 per page) is for a change of shape that a `trace` cannot draw.
 5. **Find what needs explaining.** Jargon, acronyms, background the author assumes, and steps the author skips. Terms become `glossary` entries (`references/data-schema.md`, section Term); background and skipped steps go in the `body` text of insights. Define every abbreviation the reader meets in tiers 1 to 3, common ones (AI, API, GPU) included.
 6. **Plan tier 3 as questions.** List what a reader still asks after the insights (how a result was obtained, why one step follows another, what a rule or metric does in a real case) and make each question a group (3 to 7, not overlapping). Sections that no group needs (references, acknowledgements, boilerplate) stay in tier 4 only. How to write the items and the examples: `references/representation-guide.md`, section "Writing tier 3 groups".
 7. **Note gaps and conflicts.** Missing data, contradictions between sections, unsupported claims, and estimates presented as facts all go into `caveats`.
@@ -74,12 +77,14 @@ Write it in the first language. Fill the schema in `references/data-schema.md`. 
 |---|---|---|
 | 1. The gist | `tldr`, optional `decision`, `stats`, `findings`, optional `diagram` | `tldr` 1 to 3 sentences (under 450 characters); at most 4 stats; at most 5 findings; a diagram only when the gist is a mechanism (for a technical document, the overall system flow) |
 | 2. Insights | `insights` | 2 to 7 insights; each has a claim as its title, `body`, `so_what`, `evidence` with refs, `confidence` (set by the table in `references/representation-guide.md`), and an optional `diagram`, `chart`, and `next` |
-| 3. Details | `groups`, `caveats`, `glossary` | 3 to 7 groups, each titled as a reader's question, with a one-line `summary` shown while collapsed, `items` that answer it, and 1 to 2 `examples` where the text describes a process, rule, metric, or formula (see step 2.6) |
+| 3. Details | `groups`, `caveats`, `glossary` | 3 to 7 groups, each titled as a reader's question, with a one-line `summary` shown while collapsed, `items` that answer it, and 1 to 2 `examples` where the text describes a process, rule, metric, or formula (see step 2.6). Each item and evidence line opens in plain words; the technical statement follows |
 | 4. Source | `source.sections`, `source.tables` | Everything from the original, verbatim |
 
 Leave out what does not fit the text: an article with no numbers has no `stats`, and a text that supports no action has no `decision`. Write insight titles as complete claims ("The ban covers resale, not ownership"), not topics ("Scope"). A reader who skims only the titles should still get the story.
 
 Write every visible field by `references/writing-style.md`, then run its self-check before building.
+
+**Formulas** are written as `$...$` (inline) or `\[...\]` (on its own line) in LaTeX, in text, body, and caption fields and in the source; the build draws them. Do not put a formula in backticks: it shows as code. Backticks are for code, identifiers, and model names.
 
 Choose each chart with `references/representation-guide.md`. Use only the chart types the template supports: `bar`, `share`, `line`, `timeline`. Every chart except `timeline` offers a table view.
 
@@ -138,6 +143,8 @@ To revise, edit the saved JSON (and the translation files) and rebuild. Do not e
 | Anti-pattern | Why it fails | Do instead |
 |---|---|---|
 | Summarizing section by section in the original order | Keeps the author's structure, so the reader still has to find the point | Lead with the gist, then group by what the reader needs |
+| An abstract in shorter words | Same terms, same order of ideas, nothing to picture; only someone who could read the original can read it | Start from the reader's problem, keep one running example, show data changing in a `trace` |
+| Formulas typed as code (`s_{i-1}`) | The reader sees markup, not mathematics | Write them as `$...$` |
 | A chart for every number | Charts cost attention; one number is a stat, two numbers are a sentence | Use `references/representation-guide.md` |
 | Tier 3 as a glossary: items named after terms, defined in one line | Reads as keywords; the reader still cannot follow the method or see why it works | Title the group as a question, state each item as a claim with its reason, add an example, move definitions to `glossary` |
 | Writing each language as its own analysis | The languages drift apart: different findings, different strength | Audit the first language, then translate it field by field |
@@ -148,9 +155,10 @@ To revise, edit the saved JSON (and the translation files) and rebuild. Do not e
 - `references/data-schema.md`: the page JSON, field by field.
 - `references/writing-style.md`: sentence rules, AI-prose patterns (English and Vietnamese), self-check.
 - `references/representation-guide.md`: text, stat, table, or chart; wording of titles, findings, caveats.
-- `references/illustration-guide.md`: when and how to draw a step-through diagram, and (section 10) a hand-built symbolic motion scene.
+- `references/illustration-guide.md`: when and how to draw a diagram, including the `trace` motion diagram (section 3) and a hand-built symbolic motion scene (section 10).
 - `assets/template.html`: the page. It renders whatever is in its `#report-data` JSON block.
 - `assets/glossary.md`: the shared glossary (UtilKits Glossary, a Markdown table of term, definition, and sources). To update it, download `https://www.util-kits.io.vn/api/glossary/file/en/all.cite.md` over this file.
 - `scripts/split-source.mjs`, `scripts/build.mjs`, `scripts/snapshot.mjs`: split the original into tier 4, validate and build (`--skeleton <code>` prints a translation to fill in), and snapshot diagrams (needs Playwright; skips without it).
+- `scripts/vendor/katex.cjs`: KaTeX 0.19.1 (MIT, `katex-LICENSE.txt`), used only at build time to turn formulas into MathML. The page loads nothing extra.
 - `examples/`: a long fictional API performance report (`sample-source.md`), its JSON in Vietnamese plus an English translation (`sample-page.en.json`), and the built page with a language switch.
 - `assets/trigger-evals.json`: trigger cases and output checks for this skill.

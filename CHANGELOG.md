@@ -2,6 +2,16 @@
 
 All notable changes to this skill are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.22.0] — 2026-12-24
+
+### Added
+- **`re-present`** `1.6.0 → 1.7.0`: `trace` diagram. It follows one input through a process and animates, at every step, what goes in, what works on it, and what comes out. `build.mjs` validates it and checks its text like other diagrams; `snapshot.mjs` captures every state and step.
+- **`re-present`**: formulas. `$...$` and `\[...\]` in text and in the source are drawn as MathML at build time, with KaTeX 0.19.1 vendored in `scripts/vendor/` (MIT). Code spans are left alone and pages without formulas are unchanged.
+
+### Changed
+- **`re-present`**: the page explains instead of summarizing. A named newcomer as reader and one running example; tier 1 of a research paper is problem, idea, payoff, cost; tier 3 items open in plain words.
+- `assets/template.html` is saved with LF line endings; the stray carriage returns made git treat it as binary.
+
 ## [1.21.0] — 2026-12-20
 
 ### Changed

@@ -203,7 +203,7 @@ Copy the original text exactly. Keep the original headings as titles. Ids must b
 
 A diagram is a small step-through picture of a mechanism. When to use one and how to write it: `illustration-guide.md`. Allowed as `diagram` at the top level (shown in tier 1 under the answer), on an insight, or on a group. It opens on the whole picture with numbered steps; the reader moves with Next and Previous (or arrow keys), or Play, which waits long enough to read each caption. It never starts by itself. On wide screens a `flow` step's caption appears in a callout under the active node. It prints with every step listed. "Show as steps" turns it into a numbered list, which is also what screen readers get.
 
-Common fields: `type` (`flow`, `sequence`, `compare`, `strip`), `title`, `kind` (`fact` when the author describes this mechanism, `inference` when you assembled it), `refs`, `note`, `caption` (shown before the first step).
+Common fields: `type` (`flow`, `sequence`, `compare`, `strip`, `trace`), `title`, `kind` (`fact` when the author describes this mechanism, `inference` when you assembled it), `refs`, `note`, `caption` (shown before the first step).
 
 **flow**: a process or pipeline.
 
@@ -226,6 +226,20 @@ Common fields: `type` (`flow`, `sequence`, `compare`, `strip`), `title`, `kind` 
 | `segments[]` | `{ id, role, text, translation?, tone? }`. `text` is quoted from the source; `translation` goes underneath when the page language differs. `tone: "bad"` for the attacker's or faulty part. |
 | `states[]` | `{ label, caption, weights: { segmentId: 0..1 }, meter?, tone?, refs? }`. A segment missing from `weights` is not present in that state and folds away. |
 | `meter` | Optional `{ label, threshold (0..1), thresholdLabel, pass, fail }`. Each state's `meter` value draws a bar against the threshold with the pass or fail word. |
+
+**trace**: one input followed step by step, with what goes in and comes out at each step.
+
+| Field | Notes |
+|---|---|
+| `nodes[]` | `{ id, label }`, at least 2. The parts of the process; the current one is lit. |
+| `states[]` | `{ label, steps[] }`, at least 1. Each state is one run (one round, four rounds); the reader switches with tabs. |
+| `states[].steps[]` | `{ at, label, caption, input[], output[], refs? }`. `at` is a node id; `label` names what happens. |
+| `input[]`, `output[]` | `{ label, text? , cells? }` with `text` or `cells`, 1 or more each. `cells` is 8 numbers from 0 to 1; with `cells`, `text` is a small line under them. |
+| `inLabel`, `outLabel` | Optional headings; the built-in ones are In and Out in the page's language. |
+
+## Math
+
+Write formulas as LaTeX in `$...$` or, on their own line, `\[...\]`. In JSON each backslash is doubled. They are drawn in text, body, caption, definition, and source fields; titles and diagram labels are plain text, and the build warns about a formula there. Code spans are left alone, so `` `$HOME` `` stays code. An inline formula cannot start or end with a space or be followed by a digit, so prices like `$5-$10` stay text; write `\$` for a dollar sign that still gets taken for math. In Vietnamese and other decimal-comma languages write `0,35` inside the formula as usual.
 
 Weights, meter values, and `level` gauges are drawn, not printed. Unless they are the author's numbers, say in `note` that they are a qualitative illustration; the build warns when a strip or a diagram with gauges has no `note`.
 
